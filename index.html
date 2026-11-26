@@ -1,0 +1,3514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RadLab — Estudo Dinâmico de Raio-X</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #FBF6EE;
+      --cream-dark: #F2E9DA;
+      --royal: #0B5ED7;
+      --royal-dark: #084298;
+      --royal-light: #3B82F6;
+      --ink: #0B132B;
+      --ink-soft: #334155;
+      --dark-bg: #070D19;
+      --dark-panel: #0F172A;
+      --cyan: #38BDF8;
+      --green: #10B981;
+      --amber: #F59E0B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--dark-bg);
+      color: var(--ink);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* ==================== BARRA SUPERIOR ==================== */
+    .topbar {
+      height: 60px;
+      background: rgba(11, 19, 43, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 50;
+      color: #fff;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Archivo Black', sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--royal), var(--cyan));
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+    }
+
+    .slide-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: none;
+    }
+
+    .dot:hover { background: rgba(56, 189, 248, 0.7); }
+    .dot.active {
+      width: 28px;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-top {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-top:hover {
+      background: var(--royal);
+      border-color: var(--royal);
+      transform: translateY(-1px);
+    }
+
+    .btn-formulas {
+      background: linear-gradient(135deg, var(--royal), #2563EB);
+      border: none;
+      box-shadow: 0 4px 14px rgba(11, 94, 215, 0.4);
+    }
+
+    /* ==================== PALCO DE SLIDES ==================== */
+    .deck {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(40px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+      padding: 24px 44px 92px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .slide[data-theme="cream"] {
+      background: var(--cream);
+      color: var(--ink);
+    }
+
+    .slide[data-theme="dark"] {
+      background: radial-gradient(circle at 20% 20%, #0F2347 0%, #060B16 70%);
+      color: #F8FAFC;
+    }
+
+    .slide[data-theme="royal"] {
+      background: linear-gradient(135deg, #0B5ED7 0%, #094DB3 100%);
+      color: #FFFFFF;
+    }
+
+    /* Elementos decorativos */
+    .bg-glow-tl {
+      position: absolute;
+      top: -80px;
+      left: -80px;
+      width: 340px;
+      height: 340px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .bg-glow-br {
+      position: absolute;
+      bottom: -90px;
+      right: -90px;
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.28) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .guide-line-h {
+      position: absolute;
+      top: 22px;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      background: rgba(59, 130, 246, 0.35);
+      pointer-events: none;
+    }
+
+    .guide-line-v {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 26px;
+      width: 1.5px;
+      background: rgba(59, 130, 246, 0.35);
+      pointer-events: none;
+    }
+
+    .dots-grid {
+      position: absolute;
+      top: 32px;
+      right: 38px;
+      display: grid;
+      grid-template-columns: repeat(3, 6px);
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .dots-grid span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--royal-light);
+    }
+
+    .slide-inner {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    h1.display-title {
+      font-family: 'Archivo Black', sans-serif;
+      font-size: clamp(1.65rem, 2.95vw, 2.6rem);
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+    }
+
+    .lead-text {
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .slide[data-theme="dark"] .lead-text { color: #CBD5E1; }
+
+    /* ==================== SLIDE 1 ==================== */
+    .top-icons-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 56px;
+      margin-bottom: 12px;
+    }
+
+    .icon-frame {
+      width: 64px;
+      height: 44px;
+      border: 3px solid var(--ink);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+    }
+
+    .icon-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--royal);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(11, 94, 215, 0.35);
+    }
+
+    .icon-hands {
+      width: 68px;
+      height: 44px;
+      background: var(--royal);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+    }
+
+    .s1-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .pill-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      background: var(--royal);
+      color: #fff;
+      border: 2px solid transparent;
+      padding: 13px 20px;
+      border-radius: 22px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 20px rgba(11, 94, 215, 0.22);
+    }
+
+    .pill-btn:hover, .pill-btn.active {
+      background: #0747A6;
+      transform: translateX(6px);
+      border-color: var(--cyan);
+    }
+
+    .pill-title { font-weight: 700; font-size: 0.94rem; }
+    .pill-detail { font-size: 0.83rem; opacity: 0.94; margin-top: 5px; line-height: 1.45; display: none; }
+    .pill-btn.active .pill-detail { display: block; }
+
+    /* Palco Radiográfico Anatômico Realista */
+    .hand-xray-stage {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #121822 0%, #05070B 100%);
+      border-radius: 20px;
+      padding: 12px 14px;
+      box-shadow: 0 22px 50px rgba(5, 10, 20, 0.35), inset 0 0 30px rgba(0, 0, 0, 0.9);
+      border: 3px solid #1E293B;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .xray-viewport-box {
+      position: relative;
+      width: 280px;
+      height: 295px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #040609;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #handXrayCanvas {
+      display: block;
+      width: 280px;
+      height: 295px;
+    }
+
+    .xray-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+      width: 100%;
+    }
+
+    .xray-mode-btn {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      color: #94A3B8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .xray-mode-btn:hover {
+      border-color: var(--cyan);
+      color: #E0F2FE;
+    }
+
+    .xray-mode-btn.active {
+      background: var(--royal);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .hand-caption {
+      margin-top: 7px;
+      font-size: 0.75rem;
+      color: #7DD3FC;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      text-align: center;
+    }
+
+    .hand-explain-box {
+      margin-top: 7px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 3px solid #38BDF8;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.77rem;
+      line-height: 1.42;
+      color: #E2E8F0;
+    }
+
+    /* ==================== SLIDE 2 ==================== */
+    .timeline-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .t-card {
+      border-radius: 22px;
+      padding: 20px 18px;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-height: 192px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 2px solid transparent;
+    }
+
+    .t-card::after {
+      content: '';
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 14px 12px 0;
+      border-style: solid;
+    }
+
+    .t-card.c1 { background: #93C5FD; color: #0B132B; }
+    .t-card.c1::after { border-color: #93C5FD transparent transparent transparent; }
+    .t-card.c2 { background: #5B84C4; color: #fff; }
+    .t-card.c2::after { border-color: #5B84C4 transparent transparent transparent; }
+    .t-card.c3 { background: #3B547E; color: #fff; }
+    .t-card.c3::after { border-color: #3B547E transparent transparent transparent; }
+    .t-card.c4 { background: #0A2540; color: #fff; }
+    .t-card.c4::after { border-color: #0A2540 transparent transparent transparent; }
+
+    .t-card:hover, .t-card.active {
+      transform: translateY(-8px);
+      border-color: var(--cyan);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .t-notch {
+      width: 26px;
+      height: 12px;
+      background: #091326;
+      border-radius: 0 0 14px 14px;
+      margin: -20px auto 10px auto;
+    }
+
+    .t-year { font-weight: 800; font-size: 1.05rem; margin-bottom: 6px; }
+    .t-text { font-size: 0.88rem; line-height: 1.45; }
+
+    .timeline-bar {
+      margin-top: 24px;
+      height: 20px;
+      background: #2C436B;
+      border-radius: 999px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      justify-items: center;
+      position: relative;
+    }
+
+    .timeline-dot {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 4px solid #091326;
+      transition: transform 0.3s;
+      cursor: pointer;
+    }
+
+    .timeline-dot.active {
+      transform: scale(1.22);
+      box-shadow: 0 0 18px var(--cyan);
+    }
+
+    .timeline-detail-box {
+      margin-top: 20px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 15px 20px;
+      font-size: 0.9rem;
+      color: #E2E8F0;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .timeline-visual-frame {
+      background: #040812;
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timeline-visual-caption {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #7DD3FC;
+      margin-top: 5px;
+      text-align: center;
+    }
+
+    /* ==================== SLIDE 3 ==================== */
+    .s3-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .prop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .prop-item {
+      background: #fff;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 11px 16px;
+      cursor: pointer;
+      transition: all 0.25s;
+      font-size: 0.88rem;
+      line-height: 1.42;
+    }
+
+    .prop-item:hover, .prop-item.active {
+      border-color: var(--royal);
+      background: #EFF6FF;
+      transform: translateX(6px);
+      box-shadow: 0 6px 18px rgba(11, 94, 215, 0.12);
+    }
+
+    .prop-item strong { color: var(--royal); font-size: 0.96rem; }
+
+    .prop-visual-box {
+      background: #0B132B;
+      border-radius: 22px;
+      padding: 16px 18px;
+      color: #fff;
+      border: 2px solid #1E293B;
+      box-shadow: 0 18px 40px rgba(11, 19, 43, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prop-sim-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prop-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .prop-ctrl-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid #334155;
+      color: #CBD5E1;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .prop-ctrl-btn:hover, .prop-ctrl-btn.active {
+      background: var(--royal);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .prop-caption-card {
+      background: rgba(15, 23, 42, 0.95);
+      border-left: 4px solid var(--cyan);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #E2E8F0;
+    }
+
+    /* ==================== SLIDE 4: SIMULADOR TUBO DE COOLIDGE ==================== */
+    .s4-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .steps-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .step-box {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid #1E293B;
+      border-radius: 16px;
+      padding: 12px;
+      text-align: left;
+      transition: all 0.3s;
+    }
+
+    .step-box.lit {
+      border-color: var(--cyan);
+      background: rgba(11, 94, 215, 0.22);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+    }
+
+    .step-pill {
+      background: var(--royal);
+      color: #fff;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 7px;
+      font-size: 0.82rem;
+      display: inline-block;
+    }
+
+    .step-box p { font-size: 0.8rem; color: #CBD5E1; line-height: 1.42; }
+
+    .tube-sim-panel {
+      background: #0B132B;
+      border: 2px solid #1E3A8A;
+      border-radius: 22px;
+      padding: 16px 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    .tube-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .slider-card {
+      background: #0F172A;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid #1E293B;
+    }
+
+    .slider-card label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #93C5FD;
+      margin-bottom: 5px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .btn-fire {
+      background: linear-gradient(135deg, #10B981, #059669);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-fire:hover { transform: scale(1.03); }
+
+    .tube-status {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--cyan);
+    }
+
+    .tube-physics-note {
+      margin-top: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border-left: 3px solid #10B981;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.79rem;
+      line-height: 1.44;
+      color: #E2E8F0;
+    }
+
+    /* ==================== SLIDE 5 ==================== */
+    .s5-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .royal-box {
+      background: var(--royal);
+      color: #fff;
+      border-radius: 24px;
+      padding: 18px 22px;
+      box-shadow: 0 14px 32px rgba(11, 94, 215, 0.25);
+    }
+
+    .royal-box h3 { font-size: 1.02rem; margin-bottom: 6px; color: #DBEAFE; }
+    .royal-box p { font-size: 0.87rem; line-height: 1.48; }
+
+    .formula-highlight {
+      margin-top: 10px;
+      background: rgba(7, 25, 66, 0.45);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      text-align: center;
+      color: #7DD3FC;
+      font-weight: 700;
+    }
+
+    /* ==================== SLIDE 6: SCANNER RADIOGRÁFICO ==================== */
+    .s6-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .curved-blue-panel {
+      background: var(--royal);
+      color: #fff;
+      border-radius: 42px 0 42px 0;
+      padding: 20px 24px;
+      margin-top: 14px;
+      box-shadow: 0 14px 30px rgba(11, 94, 215, 0.22);
+    }
+
+    .tissue-tag {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255,255,255,0.13);
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+      line-height: 1.35;
+    }
+
+    .scanner-box {
+      background: #0B132B;
+      border-radius: 22px;
+      padding: 15px 16px;
+      color: #fff;
+      border: 2px solid #1E293B;
+    }
+
+    .scanner-viewport {
+      position: relative;
+      height: 230px;
+      background: #020617;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: crosshair;
+      border: 1px solid #334155;
+    }
+
+    .scanner-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.86);
+      pointer-events: none;
+      mask-image: radial-gradient(circle at 50% 50%, transparent 68px, black 98px);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 68px, black 98px);
+    }
+
+    .scanner-readout {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--cyan);
+      color: #E0F2FE;
+      font-size: 0.76rem;
+      line-height: 1.38;
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    /* ==================== SLIDE 7 ==================== */
+    .s7-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    .beer-lab {
+      background: #0B132B;
+      color: #fff;
+      border-radius: 22px;
+      padding: 16px 18px;
+      border: 2px solid #1E293B;
+    }
+
+    .interactions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .inter-pill {
+      background: var(--royal);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 18px;
+      font-size: 0.84rem;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: all 0.25s;
+      border: 2px solid transparent;
+    }
+
+    .inter-pill:hover, .inter-pill.active {
+      background: #0747A6;
+      border-color: var(--cyan);
+      transform: translateX(5px);
+    }
+
+    .inter-detail-card {
+      background: #fff;
+      border: 1.5px solid #BFDBFE;
+      border-left: 4px solid var(--royal);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .formula-pill {
+      background: #0B132B;
+      color: var(--cyan);
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.02rem;
+      font-weight: 700;
+      text-align: center;
+      border: 2px solid var(--royal);
+    }
+
+    /* ==================== SLIDE 8 ==================== */
+    .s8-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .app-pill {
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .app-pill:hover { transform: translateX(6px); }
+
+    .app-arrow {
+      background: var(--royal);
+      color: #fff;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.76rem;
+      flex-shrink: 0;
+    }
+
+    .alara-box {
+      background: rgba(7, 25, 66, 0.38);
+      border: 1.5px solid rgba(255,255,255,0.32);
+      border-radius: 16px;
+      padding: 13px 15px;
+      margin-top: 12px;
+      font-size: 0.82rem;
+      line-height: 1.48;
+    }
+
+    .quiz-card {
+      background: #fff;
+      color: var(--ink);
+      border-radius: 24px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+    }
+
+    .quiz-q { font-weight: 800; font-size: 0.96rem; margin-bottom: 12px; line-height: 1.4; }
+    .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+
+    .quiz-opt {
+      background: #F1F5F9;
+      border: 2px solid #E2E8F0;
+      padding: 10px 13px;
+      border-radius: 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quiz-opt:hover { border-color: var(--royal); background: #EFF6FF; }
+    .quiz-opt.correct { background: #DCFCE7; border-color: #16A34A; color: #14532D; }
+    .quiz-opt.wrong { background: #FEE2E2; border-color: #DC2626; color: #7F1D1D; }
+
+    .quiz-feedback {
+      margin-top: 10px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      line-height: 1.42;
+      min-height: 36px;
+    }
+
+    .quiz-score-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .score-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .score-pill.hit { background: #DCFCE7; color: #166534; }
+    .score-pill.miss { background: #FEE2E2; color: #991B1B; }
+
+    .quiz-summary-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-tile {
+      padding: 12px;
+      border-radius: 14px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .stat-tile.hits { background: #DCFCE7; color: #14532D; border: 1.5px solid #86EFAC; }
+    .stat-tile.misses { background: #FEE2E2; color: #7F1D1D; border: 1.5px solid #FCA5A5; }
+
+    .review-list {
+      background: #F8FAFC;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 12px;
+      max-height: 175px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .review-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #CBD5E1;
+      border-left: 4px solid #DC2626;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.81rem;
+    }
+
+    .btn-review-slide {
+      background: #EFF6FF;
+      color: var(--royal);
+      border: 1px solid #BFDBFE;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.76rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .btn-review-slide:hover {
+      background: var(--royal);
+      color: #fff;
+    }
+
+    .btn-new-round {
+      background: linear-gradient(135deg, var(--royal), #2563EB);
+      color: #fff;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 6px 16px rgba(11, 94, 215, 0.28);
+      transition: transform 0.15s;
+    }
+
+    .btn-new-round:hover { transform: translateY(-1px); }
+
+    /* ==================== NAVEGAÇÃO INFERIOR ==================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 19, 43, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 7px 14px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 60;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .nav-arrow {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #fff;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav-arrow:hover:not(:disabled) { background: var(--royal); }
+    .nav-arrow.primary { background: var(--royal); }
+    .nav-arrow:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .slide-counter {
+      color: #93C5FD;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    /* ==================== MODAL CADERNO DE FÓRMULAS ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 20, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      place-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal-box {
+      background: var(--cream);
+      color: var(--ink);
+      width: 100%;
+      max-width: 900px;
+      max-height: 88vh;
+      border-radius: 24px;
+      padding: 26px 28px 36px 28px;
+      overflow-y: auto;
+      border: 2px solid var(--royal);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #E2E8F0;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 16px;
+      padding-bottom: 12px;
+    }
+
+    .f-card {
+      background: #fff;
+      border: 1.5px solid #CBD5E1;
+      border-top: 4px solid var(--royal);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .f-code {
+      position: relative;
+      margin-top: 12px;
+      background: #0B132B;
+      color: var(--cyan);
+      font-family: 'JetBrains Mono', monospace;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      text-align: center;
+      font-weight: 700;
+      overflow: hidden;
+      border: 1px solid #1E293B;
+    }
+
+    .memo-active .f-code {
+      cursor: pointer;
+    }
+
+    .memo-active .f-code::after {
+      content: '🔒 Clique para revelar';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      color: #93C5FD;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      letter-spacing: 0.3px;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .memo-active .f-code:hover::after,
+    .memo-active .f-code.revealed::after {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .add-formula-form {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1.2fr auto;
+      gap: 10px;
+      margin-bottom: 20px;
+      background: #fff;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1.5px solid #CBD5E1;
+    }
+
+    .add-formula-form input {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      font-size: 0.84rem;
+      min-width: 0;
+    }
+
+    .add-formula-form button {
+      background: var(--royal);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 900px) {
+      .slide { padding: 18px 18px 90px 18px; justify-content: flex-start; }
+      .s1-grid, .s3-grid, .s4-grid, .s5-grid, .s6-grid, .s7-grid, .s8-grid, .timeline-cards, .timeline-detail-box { grid-template-columns: 1fr; }
+      .add-formula-form { grid-template-columns: 1fr; }
+      .hide-mobile { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand" onclick="goToSlide(0)">
+      <div class="brand-badge">☢</div>
+      <span>RadLab</span>
+    </div>
+
+    <div class="slide-dots" id="slideDots"></div>
+
+    <div class="topbar-actions">
+      <button class="btn-top btn-formulas" onclick="openModal()">
+        <span>📘</span>
+        <span class="hide-mobile">Caderno &amp; Fórmulas</span>
+      </button>
+      <button class="btn-top" id="soundBtn" onclick="toggleSound()" title="Ativar/Desativar Som">
+        <span id="soundIcon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- PALCO DOS 8 SLIDES -->
+  <main class="deck">
+
+    <!-- ================= SLIDE 1: O QUE SÃO OS RAIOS X ================= -->
+    <section class="slide active" data-theme="cream" id="slide-0">
+      <div class="bg-glow-tl"></div>
+      <div class="bg-glow-br"></div>
+      <div class="guide-line-h"></div>
+      <div class="guide-line-v"></div>
+      <div class="dots-grid">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="slide-inner">
+        <div class="top-icons-bar">
+          <div class="icon-frame">
+            <svg width="36" height="28" viewBox="0 0 36 28" fill="none">
+              <circle cx="18" cy="14" r="10" fill="#0B5ED7"/>
+              <path d="M6 20L15 11M21 17L30 8" stroke="#0B132B" stroke-width="3" stroke-linecap="round"/>
+              <line x1="22" y1="21" x2="32" y2="21" stroke="#0B132B" stroke-width="2"/>
+              <line x1="22" y1="24" x2="32" y2="24" stroke="#0B132B" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="icon-circle">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <rect x="4" y="3" width="16" height="18" rx="2"/>
+              <path d="M12 7v10M8 10h8M8 14h8"/>
+            </svg>
+          </div>
+          <div class="icon-hands">
+            <svg width="46" height="28" viewBox="0 0 46 28" fill="none" stroke="white" stroke-width="1.8">
+              <path d="M14 24v-8m-3 8v-10m6 10v-11m3 11v-8"/>
+              <path d="M32 24v-8m-3 8v-10m6 10v-11m3 11v-8"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="s1-grid">
+          <div class="s1-left">
+            <h1 class="display-title">O QUE SÃO OS RAIOS X</h1>
+            <p class="lead-text" style="margin-bottom: 14px;">
+              Os raios X são fótons de <strong>radiação eletromagnética</strong> situados entre a radiação ultravioleta e os raios gama. Apresentam dualidade onda-partícula, <strong>não possuem carga elétrica nem massa de repouso</strong> e viajam no vácuo à velocidade da luz (<em>c</em> ≈ 3 × 10⁸ m/s), atravessando materiais opacos à luz visível.
+            </p>
+
+            <div class="pill-cards">
+              <div class="pill-btn active" onclick="selectS1Feature(0, this)">
+                <div class="pill-title">1. Alta frequência e pequeno comprimento de onda</div>
+                <div class="pill-detail">Quanto menor o comprimento de onda (λ ≈ 0,01 a 10 nm) e maior a frequência (3×10¹⁶ a 3×10¹⁹ Hz), maior é a energia do fóton (E = h·f), permitindo penetrar tecidos densos.</div>
+              </div>
+              <div class="pill-btn" onclick="selectS1Feature(1, this)">
+                <div class="pill-title">2. Não são visíveis ao olho humano</div>
+                <div class="pill-detail">A retina humana só detecta comprimentos entre 400 e 700 nm (luz visível). Para formar imagem, os raios X precisam sensibilizar filmes, telas cintiladoras ou detectores digitais (DR/CR).</div>
+              </div>
+              <div class="pill-btn" onclick="selectS1Feature(2, this)">
+                <div class="pill-title">3. São ionizantes</div>
+                <div class="pill-detail">Cada fóton carrega energia suficiente para arrancar elétrons das órbitas atômicas, gerando pares iônicos que podem quebrar ligações químicas e alterar moléculas biológicas como o DNA.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Radiografia Anatômica Realista de Mão e Punho em PA -->
+          <div class="hand-xray-stage">
+            <div class="xray-viewport-box" id="handViewport"
+                 onmousemove="moveHandLens(event)"
+                 onmouseleave="resetHandLens()"
+                 ontouchmove="moveHandLens(event)"
+                 ontouchend="resetHandLens()">
+              <canvas id="handXrayCanvas" width="560" height="590"></canvas>
+            </div>
+
+            <!-- Modos Diagnósticos -->
+            <div class="xray-mode-bar">
+              <button class="xray-mode-btn active" onclick="setHandXrayMode('standard', this)">Padrão PA</button>
+              <button class="xray-mode-btn" onclick="setHandXrayMode('bone', this)">Contraste Ósseo</button>
+              <button class="xray-mode-btn" onclick="setHandXrayMode('invert', this)">Invertido</button>
+            </div>
+
+            <div class="hand-caption" id="handCaption">Passe o visor sobre a radiografia para ampliar</div>
+            <div class="hand-explain-box" id="handExplainBox">
+              <strong>Por que os ossos ficam brancos?</strong> O cálcio (Z=20) absorve muitos fótons (<strong>radiopaco</strong>), enquanto pele e músculos deixam a radiação passar (<strong>radiotransparente</strong>).
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 2: DESCOBERTA E EVOLUÇÃO ================= -->
+    <section class="slide" data-theme="dark" id="slide-1">
+      <div class="guide-line-h"></div>
+      <div class="dots-grid">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="slide-inner">
+        <div>
+          <span style="color:#60A5FA; font-weight:700; font-size:0.85rem; letter-spacing:1px;">LINHA DO TEMPO INTERATIVA</span>
+          <h1 class="display-title">DESCOBERTA E EVOLUÇÃO</h1>
+        </div>
+
+        <div class="timeline-cards" id="timelineCards">
+          <div class="t-card c1 active" onclick="selectTimeline(0)">
+            <div class="t-notch"></div>
+            <div>
+              <div class="t-year">1895</div>
+              <div class="t-text">Wilhelm Conrad Röntgen descobre os raios X durante experimentos com tubos de raios catódicos.</div>
+            </div>
+            <div style="font-size:0.8rem; opacity:0.8; font-weight:700;">Ver detalhes →</div>
+          </div>
+
+          <div class="t-card c2" onclick="selectTimeline(1)">
+            <div class="t-notch"></div>
+            <div>
+              <div class="t-year">Primeiras Radiografias</div>
+              <div class="t-text">Visualização dos ossos da mão de Bertha Röntgen sem necessidade de cirurgia.</div>
+            </div>
+            <div style="font-size:0.8rem; opacity:0.85; font-weight:700;">Ver detalhes →</div>
+          </div>
+
+          <div class="t-card c3" onclick="selectTimeline(2)">
+            <div class="t-notch"></div>
+            <div>
+              <div class="t-year">Século XX</div>
+              <div class="t-text">Invenção do Tubo de Coolidge (1913) e rápida expansão do uso médico, odontológico e industrial.</div>
+            </div>
+            <div style="font-size:0.8rem; opacity:0.85; font-weight:700;">Ver detalhes →</div>
+          </div>
+
+          <div class="t-card c4" onclick="selectTimeline(3)">
+            <div class="t-notch"></div>
+            <div>
+              <div class="t-year">Atualidade</div>
+              <div class="t-text">Sistemas digitais (DR/CR), tomografia computadorizada e imagens processadas por Inteligência Artificial.</div>
+            </div>
+            <div style="font-size:0.8rem; opacity:0.85; font-weight:700;">Ver detalhes →</div>
+          </div>
+        </div>
+
+        <div class="timeline-bar">
+          <div class="timeline-dot active" style="background:#93C5FD;" onclick="selectTimeline(0)"></div>
+          <div class="timeline-dot" style="background:#5B84C4;" onclick="selectTimeline(1)"></div>
+          <div class="timeline-dot" style="background:#3B547E;" onclick="selectTimeline(2)"></div>
+          <div class="timeline-dot" style="background:#0A2540;" onclick="selectTimeline(3)"></div>
+        </div>
+
+        <div class="timeline-detail-box" id="timelineDetail"></div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 3: PROPRIEDADES FÍSICAS ================= -->
+    <section class="slide" data-theme="cream" id="slide-2">
+      <div class="bg-glow-tl"></div>
+      <div class="guide-line-h"></div>
+      <div class="guide-line-v"></div>
+      <div class="dots-grid">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="slide-inner">
+        <div class="s3-grid">
+          <div>
+            <h1 class="display-title">PROPRIEDADES FÍSICAS DOS RAIOS X</h1>
+            <p class="lead-text" style="margin-bottom:14px;">Clique em cada propriedade para testar sua simulação e entender sua função na radiologia:</p>
+
+            <div class="prop-list">
+              <div class="prop-item active" onclick="setPropertyDemo('penetracao', this)">
+                <strong>Penetração:</strong> atravessam diferentes materiais conforme sua densidade, espessura e energia (kVp) do feixe.
+              </div>
+              <div class="prop-item" onclick="setPropertyDemo('ionizacao', this)">
+                <strong>Ionização:</strong> arrancam elétrons orbitais dos átomos, criando íons positivos e elétrons livres.
+              </div>
+              <div class="prop-item" onclick="setPropertyDemo('atenuacao', this)">
+                <strong>Atenuação:</strong> perda progressiva de intensidade do feixe por absorção ou espalhamento ao atravessar corpos.
+              </div>
+              <div class="prop-item" onclick="setPropertyDemo('fluorescencia', this)">
+                <strong>Fluorescência:</strong> excitam cristais cintiladores, convertendo radiação invisível em luz visível.
+              </div>
+              <div class="prop-item" onclick="setPropertyDemo('propagacao', this)">
+                <strong>Propagação:</strong> viajam em linha reta a 300.000 km/s sem desviar em campos elétricos ou magnéticos.
+              </div>
+            </div>
+          </div>
+
+          <div class="prop-visual-box">
+            <div class="prop-sim-header">
+              <div>
+                <span style="color:#7DD3FC; font-weight:700; font-size:0.8rem; letter-spacing:1px; display:block;">LABORATÓRIO INTERATIVO</span>
+                <span id="propSubtitle" style="color:#94A3B8; font-size:0.82rem;">Compare como o feixe atravessa materiais diferentes</span>
+              </div>
+              <span id="propBadge" style="background:#0B5ED7; color:white; padding:5px 14px; border-radius:999px; font-size:0.82rem; font-weight:700;">Penetração</span>
+            </div>
+
+            <div class="prop-controls" id="propControls"></div>
+
+            <canvas id="propCanvas" width="460" height="215" style="width:100%; height:215px; background:#070D19; border-radius:14px; border:1px solid #1E293B;"></canvas>
+
+            <div class="prop-caption-card" id="propCaption"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 4: PRODUÇÃO DOS RAIOS X ================= -->
+    <section class="slide" data-theme="dark" id="slide-3">
+      <div class="guide-line-h"></div>
+
+      <div class="slide-inner">
+        <div class="s4-grid">
+          <div>
+            <span style="color:#60A5FA; font-weight:700; font-size:0.82rem; letter-spacing:1px;">SIMULADOR DO TUBO DE COOLIDGE</span>
+            <h1 class="display-title" style="margin-top:4px;">COMO OS RAIOS X SÃO PRODUZIDOS</h1>
+
+            <div class="steps-2x2">
+              <div class="step-box" id="stepCard1">
+                <div class="step-pill">1 • Emissão Termiônica</div>
+                <p>A corrente (mA) aquece o filamento de tungstênio do cátodo acima de 2.200 °C, liberando uma nuvem de elétrons livres.</p>
+              </div>
+              <div class="step-box" id="stepCard2">
+                <div class="step-pill">2 • Aceleração no Vácuo</div>
+                <p>A alta tensão (kVp) cria uma diferença de potencial que acelera os elétrons a altíssima velocidade rumo ao ânodo positivo (+).</p>
+              </div>
+              <div class="step-box" id="stepCard3">
+                <div class="step-pill">3 • Alvo de Tungstênio</div>
+                <p>Os elétrons colidem com o disco giratório de tungstênio (Z=74), escolhido pelo alto ponto de fusão (3.422 °C) e alta eficiência.</p>
+              </div>
+              <div class="step-box" id="stepCard4">
+                <div class="step-pill">4 • Freamento e Calor</div>
+                <p>A desaceleração brusca gera <strong>~1% de raios X</strong> (radiação de freamento e característica) e <strong>~99% de calor</strong> dissipado.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tube-sim-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="color:#E0F2FE; font-size:0.95rem;">Ampola de Raios X (Tempo Real)</strong>
+              <span class="tube-status" id="tubeStatus">Aguardando Aquecimento</span>
+            </div>
+
+            <canvas id="tubeCanvas" width="500" height="190" style="width:100%; height:190px; background:#050A14; border-radius:14px; border:1px solid #1E293B;"></canvas>
+
+            <div class="tube-controls">
+              <div class="slider-card">
+                <label>Corrente do Filamento (mA) <span id="lblMa">0 mA</span></label>
+                <input type="range" id="ctrlMa" min="0" max="100" value="0" oninput="updateTube()" />
+              </div>
+              <div class="slider-card">
+                <label>Alta Tensão (kVp) <span id="lblKvp">0 kVp</span></label>
+                <input type="range" id="ctrlKvp" min="0" max="120" value="0" oninput="updateTube()" />
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:10px; flex-wrap:wrap;">
+              <div style="font-size:0.82rem; color:#94A3B8;">
+                Eficiência: <strong style="color:#38BDF8;">1% Raios X</strong> | Calor no Ânodo: <strong id="lblHeat" style="color:#F59E0B;">0%</strong>
+              </div>
+              <button class="btn-fire" onclick="fireXrayPulse()">⚡ Disparar Feixe de Raio-X</button>
+            </div>
+
+            <div class="tube-physics-note" id="tubePhysicsNote">
+              <strong>Como ocorre na ampola:</strong> Aumente o <strong>mA</strong> para aquecer o cátodo e o <strong>kVp</strong> para acelerar os elétrons. O ânodo gira para espalhar o calor sobre uma área maior e evitar que o alvo derreta.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 5: TENSÃO, ENERGIA E QUANTIDADE ================= -->
+    <section class="slide" data-theme="cream" id="slide-4">
+      <div class="bg-glow-tl"></div>
+      <div class="bg-glow-br"></div>
+      <div class="guide-line-h"></div>
+      <div class="guide-line-v"></div>
+      <div class="dots-grid">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="slide-inner">
+        <div class="s5-grid">
+          <div>
+            <h1 class="display-title">TENSÃO ELÉTRICA, ENERGIA E QUANTIDADE DE RADIAÇÃO</h1>
+            <p class="lead-text" style="margin-top:10px;">
+              Na técnica radiográfica, <strong>kVp</strong> e <strong>mAs</strong> controlam propriedades distintas da imagem e da dose recebida pelo paciente. Ajuste os controles abaixo para observar o cálculo:
+            </p>
+
+            <div style="margin-top:16px; background:white; border:1.5px solid #BFDBFE; border-radius:16px; padding:15px;">
+              <div style="font-weight:800; color:#0B5ED7; font-size:0.88rem; margin-bottom:10px;">SIMULADOR DE PARÂMETROS</div>
+
+              <div style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.86rem; font-weight:700;">
+                  <span>Tensão (U / kVp):</span>
+                  <span style="color:#0B5ED7;" id="calcKvpVal">100 kVp</span>
+                </div>
+                <input type="range" id="calcKvp" min="40" max="150" value="100" style="width:100%; accent-color:#0B5ED7;" oninput="updateEnergyCalc()" />
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.81rem; font-weight:700;">
+                    <span>Corrente (mA):</span>
+                    <span id="calcMaVal">200 mA</span>
+                  </div>
+                  <input type="range" id="calcMa" min="50" max="500" step="10" value="200" style="width:100%; accent-color:#0B5ED7;" oninput="updateEnergyCalc()" />
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.81rem; font-weight:700;">
+                    <span>Tempo (s):</span>
+                    <span id="calcTimeVal">0.10 s</span>
+                  </div>
+                  <input type="range" id="calcTime" min="0.02" max="1.0" step="0.02" value="0.10" style="width:100%; accent-color:#0B5ED7;" oninput="updateEnergyCalc()" />
+                </div>
+              </div>
+
+              <div id="paramPracticalTip" style="margin-top:11px; background:#EFF6FF; border-left:3px solid #0B5ED7; padding:8px 10px; border-radius:8px; font-size:0.79rem; color:#1E293B; line-height:1.42;">
+                <strong>Perfil atual:</strong> Feixe de alta penetração (100 keV), ideal para regiões espessas como tórax ou coluna, produzindo escala longa de tons de cinza.
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="royal-box">
+              <h3>kVp — Quilovoltagem de Pico (Qualidade &amp; Contraste)</h3>
+              <p>Determina a <strong>energia cinética máxima</strong> dos elétrons e o poder de <strong>penetração</strong> do feixe. Também controla o <strong>contraste</strong>: kVp alto gera mais tons de cinza (baixo contraste); kVp baixo acentua a diferença entre branco e preto (alto contraste).</p>
+              <div class="formula-highlight" id="resEmax">
+                E máx. = e × U &nbsp;→&nbsp; 100 keV
+              </div>
+              <p style="font-size:0.79rem; opacity:0.92; margin-top:7px;">
+                <em>Regra prática dos 15%: aumentar o kVp em 15% dobra a exposição no detector (equivale a dobrar o mAs).</em>
+              </p>
+            </div>
+
+            <div class="royal-box">
+              <h3>mAs — Miliampere-segundo (Quantidade &amp; Densidade)</h3>
+              <p>É o produto da <strong>corrente do tubo (mA) pelo tempo de exposição (s)</strong>. Define o <strong>número total de fótons</strong> emitidos, controlando diretamente o escurecimento (densidade) da imagem e sendo <strong>diretamente proporcional à dose</strong> recebida pelo paciente.</p>
+              <div class="formula-highlight" id="resMas">
+                mAs = 200 mA × 0.10 s = 20.0 mAs
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 6: ATRAVESSANDO O CORPO ================= -->
+    <section class="slide" data-theme="cream" id="slide-5">
+      <div class="bg-glow-br"></div>
+      <div class="guide-line-h"></div>
+      <div class="guide-line-v"></div>
+
+      <div class="slide-inner">
+        <div class="s6-grid">
+          <div>
+            <span style="color:#0B5ED7; font-weight:800; font-size:0.82rem; letter-spacing:1px;">SCANNER RADIOGRÁFICO</span>
+            <h1 class="display-title" style="margin-top:4px;">COMO OS RAIOS X ATRAVESSAM O CORPO HUMANO?</h1>
+            <p class="lead-text" style="margin-top:8px;">
+              A imagem radiográfica nasce da <strong>atenuação diferencial</strong>, que depende de três fatores do tecido: <strong>número atômico efetivo (Z)</strong>, <strong>densidade física (g/cm³)</strong> e <strong>espessura</strong>:
+            </p>
+
+            <div class="curved-blue-panel">
+              <div class="tissue-tag">
+                <span>🦴 <strong>Ossos (Cálcio, Z=20):</strong> alta densidade e alto Z absorvem muitos fótons</span>
+                <span style="font-weight:700; white-space:nowrap;">CLAROS (Radiopacos)</span>
+              </div>
+              <div class="tissue-tag">
+                <span>🫀 <strong>Tecidos moles e líquidos (Z≈7,4):</strong> músculos, coração e fígado têm absorção intermediária</span>
+                <span style="font-weight:700; white-space:nowrap;">TONS DE CINZA</span>
+              </div>
+              <div class="tissue-tag">
+                <span>🫁 <strong>Ar e gases (Pulmões):</strong> baixíssima densidade permite passagem quase livre do feixe</span>
+                <span style="font-weight:700; white-space:nowrap;">ESCUROS (Radiolúcidos)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="scanner-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="color:#7DD3FC; font-weight:700; font-size:0.84rem;">MISSÃO: Calibre o Tórax (kVp ~85 | mAs ~25)</span>
+              <span id="scanScoreBadge" style="background:#1E293B; color:#94A3B8; padding:3px 10px; border-radius:999px; font-size:0.78rem; font-weight:700;">Ajustando...</span>
+            </div>
+
+            <div class="scanner-viewport" id="chestViewport" onmousemove="moveChestScanner(event)">
+              <svg id="chestSvg" viewBox="0 0 360 280" width="100%" height="100%" style="transition: filter 0.15s;">
+                <defs>
+                  <linearGradient id="ribGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#F8FAFC"/>
+                    <stop offset="50%" stop-color="#93C5FD"/>
+                    <stop offset="100%" stop-color="#F8FAFC"/>
+                  </linearGradient>
+                  <radialGradient id="lungFieldGrad" cx="50%" cy="45%" r="55%">
+                    <stop offset="0%" stop-color="#0B1324"/>
+                    <stop offset="100%" stop-color="#02040A"/>
+                  </radialGradient>
+                </defs>
+                <rect width="360" height="280" fill="#04070E"/>
+
+                <path d="M90,272 L100,112 C102,82 135,68 180,68 C225,68 258,82 260,112 L270,272 Z" fill="#283548" opacity="0.72"/>
+                <path d="M168,82 C134,86 116,124 114,186 C113,216 132,226 166,216 Z" fill="url(#lungFieldGrad)"/>
+                <path d="M192,82 C226,86 244,124 246,186 C247,216 228,226 194,216 Z" fill="url(#lungFieldGrad)"/>
+
+                <g stroke="#38BDF8" stroke-width="1.1" opacity="0.26" fill="none">
+                  <path d="M164,132 Q145,122 128,112 M164,145 Q142,148 122,154 M164,162 Q144,178 126,196"/>
+                  <path d="M196,132 Q215,122 232,112 M196,145 Q218,148 238,154 M196,162 Q216,178 234,196"/>
+                </g>
+
+                <path d="M174,132 C154,138 148,186 164,206 C182,220 206,206 203,174 C199,148 188,130 174,132 Z" fill="#64748B" opacity="0.88"/>
+
+                <g fill="#E2E8F0" stroke="#475569" stroke-width="0.8">
+                  <rect x="172" y="66" width="16" height="12" rx="2"/>
+                  <rect x="172" y="81" width="16" height="12" rx="2"/>
+                  <rect x="172" y="96" width="16" height="13" rx="2"/>
+                  <rect x="171" y="112" width="18" height="13" rx="2"/>
+                  <rect x="171" y="128" width="18" height="14" rx="2"/>
+                  <rect x="171" y="145" width="18" height="14" rx="2"/>
+                  <rect x="170" y="162" width="20" height="14" rx="2"/>
+                  <rect x="170" y="179" width="20" height="15" rx="2"/>
+                  <rect x="170" y="197" width="20" height="15" rx="2"/>
+                  <rect x="170" y="215" width="20" height="15" rx="2"/>
+                </g>
+
+                <g stroke="url(#ribGrad)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.92">
+                  <path d="M170,86 C146,76 126,86 108,78 M190,86 C214,76 234,86 252,78" stroke-width="6"/>
+                  <path d="M171,102 C135,102 118,115 116,125"/>
+                  <path d="M171,122 C130,122 114,138 112,150"/>
+                  <path d="M171,142 C128,144 112,162 110,175"/>
+                  <path d="M171,162 C130,166 115,184 114,198"/>
+                  <path d="M171,182 C136,188 122,204 122,216"/>
+                  <path d="M189,102 C225,102 242,115 244,125"/>
+                  <path d="M189,122 C230,122 246,138 248,150"/>
+                  <path d="M189,142 C232,144 248,162 250,175"/>
+                  <path d="M189,162 C230,166 245,184 246,198"/>
+                  <path d="M189,182 C224,188 238,204 238,216"/>
+                </g>
+              </svg>
+
+              <div class="scanner-mask" id="chestMask"></div>
+              <div class="scanner-readout" id="chestReadout">Passe o visor sobre o tórax para analisar a atenuação de cada tecido</div>
+            </div>
+
+            <div class="tube-controls" style="margin-top:10px;">
+              <div class="slider-card">
+                <label>Penetração (kVp) <span id="scanKvpLbl">45 kVp</span></label>
+                <input type="range" id="scanKvp" min="40" max="130" value="45" oninput="updateChestCalibration()" />
+              </div>
+              <div class="slider-card">
+                <label>Quantidade (mAs) <span id="scanMasLbl">8 mAs</span></label>
+                <input type="range" id="scanMas" min="5" max="60" value="8" oninput="updateChestCalibration()" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 7: LEI DE BEER-LAMBERT ================= -->
+    <section class="slide" data-theme="cream" id="slide-6">
+      <div class="bg-glow-tl"></div>
+      <div class="guide-line-h"></div>
+      <div class="guide-line-v"></div>
+
+      <div class="slide-inner">
+        <div style="text-align:center; max-width:820px; margin:0 auto;">
+          <h1 class="display-title">LEI DE BEER-LAMBERT: A FÓRMULA DA ABSORÇÃO</h1>
+          <p class="lead-text" style="margin-top:6px;">
+            Explica matematicamente por que a intensidade do feixe (<strong>I</strong>) cai exponencialmente em relação à intensidade inicial (<strong>I₀</strong>) conforme aumentam a espessura (<strong>x</strong>) e o coeficiente de atenuação linear (<strong>μ</strong>) do tecido:
+          </p>
+        </div>
+
+        <div class="s7-grid">
+          <div class="beer-lab">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong style="color:#E0F2FE;">Simulador Exponencial</strong>
+              <span style="font-family:'JetBrains Mono',monospace; color:#38BDF8; font-weight:700;" id="beerResultText">I = 60.7% de I₀</span>
+            </div>
+
+            <canvas id="beerCanvas" width="460" height="165" style="width:100%; height:165px; background:#050A14; border-radius:12px; border:1px solid #1E293B;"></canvas>
+
+            <div class="tube-controls" style="margin-top:10px;">
+              <div class="slider-card">
+                <label>Material (μ) <span id="beerMuLbl">Tecido (0.25)</span></label>
+                <input type="range" id="beerMu" min="0.1" max="1.2" step="0.05" value="0.25" oninput="updateBeer()" />
+              </div>
+              <div class="slider-card">
+                <label>Espessura (x) <span id="beerXLbl">2.0 cm</span></label>
+                <input type="range" id="beerX" min="0.5" max="5.0" step="0.5" value="2.0" oninput="updateBeer()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="interactions-stack">
+            <div class="inter-pill active" onclick="setInteractionMode('fotoeletrico', this)">
+              <strong>1. Efeito Fotoelétrico:</strong> o fóton transfere 100% de sua energia a um elétron interno (camada K/L) e desaparece completamente.
+            </div>
+            <div class="inter-pill" onclick="setInteractionMode('compton', this)">
+              <strong>2. Espalhamento Compton:</strong> o fóton colide com um elétron externo, perde parte da energia e muda de direção (radiação espalhada).
+            </div>
+            <div class="inter-pill" onclick="setInteractionMode('coerente', this)">
+              <strong>3. Espalhamento Coerente (Rayleigh):</strong> ocorre em baixíssimas energias; o fóton é desviado sem ionizar o átomo nem perder energia.
+            </div>
+            <div class="inter-detail-card" id="interDetailCard"></div>
+            <div class="formula-pill">
+              I = I₀ × e^(−μx)
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SLIDE 8: APLICAÇÕES, ALARA & QUIZ ================= -->
+    <section class="slide" data-theme="royal" id="slide-7">
+      <div class="slide-inner">
+        <div class="s8-grid">
+          <div>
+            <span style="color:#93C5FD; font-weight:700; font-size:0.82rem; letter-spacing:1px;">APLICAÇÕES &amp; RADIOPROTEÇÃO</span>
+            <h1 class="display-title" style="margin-top:4px; margin-bottom:12px;">APLICAÇÕES E PRINCÍPIO ALARA</h1>
+
+            <div class="app-list">
+              <div class="app-pill" onclick="selectApp(0, this)" style="background:#DBEAFE;">
+                <span class="app-arrow">➜</span>
+                <span><strong>Saúde:</strong> radiografia convencional, tomografia computadorizada, mamografia e fluoroscopia.</span>
+              </div>
+              <div class="app-pill" onclick="selectApp(1, this)">
+                <span class="app-arrow">➜</span>
+                <span><strong>Indústria:</strong> ensaios não destrutivos para detectar trincas em soldas, turbinas e tubulações.</span>
+              </div>
+              <div class="app-pill" onclick="selectApp(2, this)">
+                <span class="app-arrow">➜</span>
+                <span><strong>Segurança:</strong> scanners de dupla energia em aeroportos para identificar metais e compostos orgânicos.</span>
+              </div>
+              <div class="app-pill" onclick="selectApp(3, this)">
+                <span class="app-arrow">➜</span>
+                <span><strong>Pesquisa:</strong> cristalografia de raios X para desvendar a estrutura atômica de proteínas e materiais.</span>
+              </div>
+              <div class="app-pill" onclick="selectApp(4, this)">
+                <span class="app-arrow">➜</span>
+                <span><strong>Arqueologia:</strong> análise não invasiva de múmias, fósseis, pinturas antigas e artefatos selados.</span>
+              </div>
+            </div>
+
+            <div id="appDetailNote" style="margin-top:8px; background:rgba(255,255,255,0.14); border-radius:12px; padding:8px 12px; font-size:0.8rem; color:#E0F2FE;">
+              <strong>Destaque — Saúde:</strong> Permite diagnósticos rápidos de fraturas, pneumonias e reconstruções 3D em tomografia sem necessidade de cirurgia exploratória.
+            </div>
+
+            <div class="alara-box">
+              <strong>Princípio ALARA (As Low As Reasonably Achievable):</strong> Toda exposição deve ser <em>justificada</em>, <em>otimizada</em> e <em>limitada</em>. Na prática, protegemos paciente e equipe com 3 pilares: <strong>Tempo mínimo</strong> de exposição, <strong>Distância máxima</strong> da fonte (Lei do Inverso do Quadrado) e <strong>Blindagem</strong> (aventais plumbíferos, protetor de tireoide e biombos de chumbo).
+            </div>
+          </div>
+
+          <div class="quiz-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+              <span style="background:#DBEAFE; color:#0B5ED7; padding:4px 12px; border-radius:999px; font-weight:800; font-size:0.8rem;">DESAFIO DE FIXAÇÃO</span>
+              <div class="quiz-score-bar">
+                <span class="score-pill hit" id="quizHitsBadge">✔ Acertos: 0</span>
+                <span class="score-pill miss" id="quizMissesBadge">✖ Erros: 0</span>
+                <span style="font-weight:700; color:#64748B; font-size:0.82rem;" id="quizCounter">Questão 1 de 5</span>
+              </div>
+            </div>
+
+            <div id="quizBody">
+              <div class="quiz-q" id="quizQuestion">Carregando pergunta...</div>
+              <div class="quiz-options" id="quizOptions"></div>
+              <div class="quiz-feedback" id="quizFeedback"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CONTROLES INFERIORES -->
+  <nav class="bottom-nav">
+    <button class="nav-arrow" id="prevBtn" onclick="changeSlide(-1)">‹ Anterior</button>
+    <span class="slide-counter" id="slideCounter">1 / 8</span>
+    <button class="nav-arrow primary" id="nextBtn" onclick="changeSlide(1)">Próximo ›</button>
+  </nav>
+
+  <!-- MODAL: CADERNO DE ESTUDOS & FÓRMULAS -->
+  <div class="modal-backdrop" id="formulaModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 style="font-family:'Archivo Black',sans-serif; color:#0B132B; font-size:1.35rem;">📘 CADERNO &amp; BANCO DE FÓRMULAS</h2>
+          <p style="color:#475569; font-size:0.88rem;">Adicione suas próprias fórmulas/anotações ou ative o Modo Memorização para testar sua memória.</p>
+        </div>
+        <button onclick="closeModal()" style="background:#E2E8F0; border:none; width:36px; height:36px; border-radius:50%; font-weight:800; cursor:pointer; font-size:1.1rem;">✕</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <button class="btn-top" id="memoToggleBtn" onclick="toggleMemoMode()" style="background:#0B5ED7; color:white; border:none;">
+          👁️ Modo Memorização: OFF
+        </button>
+        <span style="font-size:0.82rem; color:#64748B;">Dica: No modo memorização, clique ou passe o mouse sobre a fórmula para revelar.</span>
+      </div>
+
+      <div class="add-formula-form">
+        <input type="text" id="newFTitle" placeholder="Título (ex: Regra dos 15%)" />
+        <input type="text" id="newFFormula" placeholder="Fórmula (ex: kVp₂ = kVp₁ × 1,15)" />
+        <input type="text" id="newFDesc" placeholder="Explicação rápida..." />
+        <button onclick="addCustomFormula()">+ Salvar</button>
+      </div>
+
+      <div class="formula-grid" id="formulaGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==================== SISTEMA DE ÁUDIO SINTETIZADO ==================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq = 520, type = 'sine', duration = 0.08, vol = 0.06) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playTone(660, 'sine', 0.1);
+    }
+
+    /* ==================== NAVEGAÇÃO ENTRE SLIDES ==================== */
+    let currentSlide = 0;
+    const totalSlides = 8;
+
+    function initDots() {
+      const dotsWrap = document.getElementById('slideDots');
+      dotsWrap.innerHTML = '';
+      for (let i = 0; i < totalSlides; i++) {
+        const b = document.createElement('button');
+        b.className = 'dot' + (i === 0 ? ' active' : '');
+        b.title = `Slide ${i + 1}`;
+        b.onclick = () => goToSlide(i);
+        dotsWrap.appendChild(b);
+      }
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+      currentSlide = index;
+      document.querySelectorAll('.slide').forEach((s, idx) => {
+        s.classList.toggle('active', idx === index);
+      });
+      document.querySelectorAll('.dot').forEach((d, idx) => {
+        d.classList.toggle('active', idx === index);
+      });
+      document.getElementById('slideCounter').textContent = `${index + 1} / ${totalSlides}`;
+      document.getElementById('prevBtn').disabled = index === 0;
+      document.getElementById('nextBtn').disabled = index === totalSlides - 1;
+      playTone(440 + index * 35, 'triangle', 0.07, 0.05);
+    }
+
+    function changeSlide(delta) {
+      goToSlide(currentSlide + delta);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('formulaModal').classList.contains('open')) return;
+      if (e.key === 'ArrowRight') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    initDots();
+
+    /* ==================== SLIDE 1: RADIOGRAFIA ANATÔMICA + LUPA ZOOM ==================== */
+    const s1Notes = [
+      "Frequência: 3×10¹⁶ Hz a 3×10¹⁹ Hz • Quanto menor λ, maior a penetração",
+      "Invisível ao olho humano • Requer sensores digitais ou telas cintiladoras",
+      "Radiação ionizante • Arranca elétrons e exige radioproteção (ALARA)"
+    ];
+
+    let handXrayMode = 'standard';
+    let handPointer = { active: false, x: 140, y: 147, shortLabel: 'Tecidos Moles' };
+    const handOffscreenCanvas = document.createElement('canvas');
+    handOffscreenCanvas.width = 560;
+    handOffscreenCanvas.height = 590;
+
+    function buildAnatomicalHandOffscreen() {
+      const ctx = handOffscreenCanvas.getContext('2d');
+      const W = 560, H = 590;
+      ctx.clearRect(0, 0, W, H);
+
+      // Fundo filme radiográfico
+      const bgGrad = ctx.createRadialGradient(W * 0.48, H * 0.48, 20, W * 0.5, H * 0.5, W * 0.72);
+      bgGrad.addColorStop(0, '#0E1B2E');
+      bgGrad.addColorStop(0.68, '#060D19');
+      bgGrad.addColorStop(1, '#020408');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Granulação sutil de detector digital
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.025)';
+      for (let i = 0; i < 1800; i++) {
+        const gx = (i * 97) % W;
+        const gy = (i * 53) % H;
+        ctx.fillRect(gx, gy, 2, 2);
+      }
+
+      // Definição geométrica unificada dos 5 dedos (Garante 100% de alinhamento osso <-> pele)
+      const fingers = [
+        {
+          name: 'Polegar',
+          bx: 186, by: 382, angle: -0.66, skinPad: 15,
+          segs: [
+            { y0: 0, y1: -64, wb: 11, wt: 10, type: 'meta', sesamoids: true },
+            { y0: -70, y1: -116, wb: 9.5, wt: 8, type: 'phal' },
+            { y0: -122, y1: -152, wb: 8, wt: 5, type: 'dist' }
+          ]
+        },
+        {
+          name: 'Indicador',
+          bx: 222, by: 372, angle: -0.14, skinPad: 13.5,
+          segs: [
+            { y0: 0, y1: -88, wb: 11, wt: 10, type: 'meta' },
+            { y0: -94, y1: -148, wb: 9.5, wt: 8.5, type: 'phal' },
+            { y0: -154, y1: -192, wb: 8, wt: 7, type: 'phal' },
+            { y0: -198, y1: -224, wb: 6.8, wt: 4.5, type: 'dist' }
+          ]
+        },
+        {
+          name: 'Médio',
+          bx: 258, by: 368, angle: -0.02, skinPad: 14,
+          segs: [
+            { y0: 0, y1: -96, wb: 11.5, wt: 10.5, type: 'meta' },
+            { y0: -102, y1: -162, wb: 10, wt: 9, type: 'phal' },
+            { y0: -168, y1: -210, wb: 8.5, wt: 7.5, type: 'phal' },
+            { y0: -216, y1: -244, wb: 7, wt: 4.6, type: 'dist' }
+          ]
+        },
+        {
+          name: 'Anelar',
+          bx: 292, by: 372, angle: 0.11, skinPad: 13.5,
+          segs: [
+            { y0: 0, y1: -88, wb: 10.5, wt: 9.5, type: 'meta' },
+            { y0: -94, y1: -148, wb: 9, wt: 8, type: 'phal' },
+            { y0: -154, y1: -192, wb: 7.8, wt: 6.8, type: 'phal' },
+            { y0: -198, y1: -224, wb: 6.5, wt: 4.3, type: 'dist' }
+          ]
+        },
+        {
+          name: 'Mínimo',
+          bx: 324, by: 380, angle: 0.25, skinPad: 13,
+          segs: [
+            { y0: 0, y1: -74, wb: 10, wt: 9, type: 'meta' },
+            { y0: -80, y1: -122, wb: 8.5, wt: 7.5, type: 'phal' },
+            { y0: -128, y1: -154, wb: 7.2, wt: 6.2, type: 'phal' },
+            { y0: -160, y1: -182, wb: 6, wt: 4, type: 'dist' }
+          ]
+        }
+      ];
+
+      // 1. CAMADA DE TECIDOS MOLES (Desenhada a partir das exatas coordenadas das falanges e punho)
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.34)';
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Palma e punho unificados
+      ctx.beginPath();
+      ctx.moveTo(196, 590);
+      ctx.lineTo(196, 464);
+      ctx.quadraticCurveTo(182, 428, 152, 396);
+      ctx.lineTo(192, 336);
+      ctx.lineTo(348, 342);
+      ctx.quadraticCurveTo(358, 404, 342, 464);
+      ctx.lineTo(342, 590);
+      ctx.closePath();
+      ctx.fill();
+
+      // Envoltório de pele de cada dedo (cápsula anatômica com margem constante ao redor das falanges)
+      fingers.forEach(f => {
+        const topSeg = f.segs[f.segs.length - 1];
+        const totalLen = Math.abs(topSeg.y1) + f.skinPad + 6;
+        const rBase = f.segs[0].wb + f.skinPad;
+        const rTip = topSeg.wt + f.skinPad * 0.92;
+
+        ctx.save();
+        ctx.translate(f.bx, f.by);
+        ctx.rotate(f.angle);
+
+        ctx.beginPath();
+        ctx.moveTo(-rBase, 14);
+        ctx.lineTo(-rTip, -totalLen + rTip);
+        ctx.arc(0, -totalLen + rTip, rTip, Math.PI, 0, false);
+        ctx.lineTo(rBase, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Contorno externo luminoso da pele do dedo
+        ctx.beginPath();
+        ctx.moveTo(-rBase + 1, -18);
+        ctx.lineTo(-rTip, -totalLen + rTip);
+        ctx.arc(0, -totalLen + rTip, rTip, Math.PI, 0, false);
+        ctx.lineTo(rBase - 1, -18);
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      // Contorno externo do punho, borda radial/polegar e borda ulnar
+      ctx.beginPath();
+      ctx.moveTo(196, 590);
+      ctx.lineTo(196, 464);
+      ctx.quadraticCurveTo(184, 434, 158, 405);
+      ctx.moveTo(336, 368);
+      ctx.quadraticCurveTo(354, 416, 342, 464);
+      ctx.lineTo(342, 590);
+      ctx.stroke();
+      ctx.restore();
+
+      // Função auxiliar para desenhar ossos longos com cortical brilhante e canal medular
+      function drawLongBone(y0, y1, wb, wt, isDistal) {
+        const len = Math.abs(y1 - y0);
+        const midY = (y0 + y1) * 0.5;
+        const waist = Math.min(wb, wt) * 0.68;
+
+        const grad = ctx.createLinearGradient(-wb, 0, wb, 0);
+        grad.addColorStop(0, '#F8FAFC');
+        grad.addColorStop(0.22, '#BAE6FD');
+        grad.addColorStop(0.5, '#1D4ED8');
+        grad.addColorStop(0.78, '#BAE6FD');
+        grad.addColorStop(1, '#F8FAFC');
+
+        ctx.fillStyle = isDistal ? '#BAE6FD' : grad;
+        ctx.strokeStyle = '#F0F9FF';
+        ctx.lineWidth = 1.6;
+        ctx.shadowColor = 'rgba(125, 211, 252, 0.45)';
+        ctx.shadowBlur = 4;
+
+        ctx.beginPath();
+        if (isDistal) {
+          ctx.moveTo(-wb, y0);
+          ctx.quadraticCurveTo(-wb * 0.72, midY, -wt * 0.85, y1 + 4);
+          ctx.arc(0, y1 + 4, wt * 0.85, Math.PI, 0, false);
+          ctx.quadraticCurveTo(wb * 0.72, midY, wb, y0);
+          ctx.closePath();
+        } else {
+          ctx.moveTo(-wb, y0 - 3);
+          ctx.quadraticCurveTo(-wb, y0 - 8, -waist, midY);
+          ctx.quadraticCurveTo(-wt, y1 + 8, -wt, y1 + 3);
+          ctx.quadraticCurveTo(0, y1 - 3, wt, y1 + 3);
+          ctx.quadraticCurveTo(wt, y1 + 8, waist, midY);
+          ctx.quadraticCurveTo(wb, y0 - 8, wb, y0 - 3);
+          ctx.quadraticCurveTo(0, y0 + 2, -wb, y0 - 3);
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // 2. DESENHAR TODOS OS METACARPOS E FALANGES
+      fingers.forEach(f => {
+        ctx.save();
+        ctx.translate(f.bx, f.by);
+        ctx.rotate(f.angle);
+
+        f.segs.forEach(s => {
+          drawLongBone(s.y0, s.y1, s.wb, s.wt, s.type === 'dist');
+          if (s.sesamoids) {
+            ctx.fillStyle = '#F8FAFC';
+            ctx.beginPath();
+            ctx.arc(-s.wt - 3.5, s.y1 + 2, 4.2, 0, Math.PI * 2);
+            ctx.arc(s.wt + 3.5, s.y1 + 2, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        ctx.restore();
+      });
+
+      // 3. OSSOS DO CARPO (Fileira Distal e Proximal)
+      function drawCarpal(cx, cy, rx, ry, rot, highlightHook) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        const cg = ctx.createRadialGradient(-rx * 0.25, -ry * 0.25, 2, 0, 0, Math.max(rx, ry));
+        cg.addColorStop(0, '#BAE6FD');
+        cg.addColorStop(0.68, '#7DD3FC');
+        cg.addColorStop(1, '#F8FAFC');
+
+        ctx.fillStyle = cg;
+        ctx.strokeStyle = '#F0F9FF';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (highlightHook) {
+          ctx.beginPath();
+          ctx.arc(2, 4, 5.5, 0, Math.PI * 2);
+          ctx.strokeStyle = '#F8FAFC';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Fileira Distal: Trapézio, Trapezoide, Capitato, Hamato
+      drawCarpal(204, 396, 15, 11, -0.35, false);
+      drawCarpal(234, 394, 13, 11, -0.08, false);
+      drawCarpal(265, 390, 15, 17, 0.02, false);
+      drawCarpal(299, 392, 16, 13, 0.14, true);
+
+      // Fileira Proximal: Escafoide, Semilunar, Piramidal + Pisiforme
+      drawCarpal(216, 424, 19, 12, -0.42, false);
+      drawCarpal(256, 426, 16, 12, 0.0, false);
+      drawCarpal(293, 424, 16, 12, 0.22, false);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.arc(303, 424, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. RÁDIO E ULNA DISTAIS (com processos estiloides e canal medular)
+      const radGrad = ctx.createLinearGradient(204, 0, 266, 0);
+      radGrad.addColorStop(0, '#F8FAFC');
+      radGrad.addColorStop(0.22, '#BAE6FD');
+      radGrad.addColorStop(0.52, '#1E3A8A');
+      radGrad.addColorStop(0.82, '#BAE6FD');
+      radGrad.addColorStop(1, '#F8FAFC');
+
+      ctx.fillStyle = radGrad;
+      ctx.strokeStyle = '#F0F9FF';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(210, 590);
+      ctx.lineTo(210, 488);
+      ctx.quadraticCurveTo(202, 464, 204, 446);
+      ctx.quadraticCurveTo(207, 440, 216, 444);
+      ctx.quadraticCurveTo(238, 448, 264, 448);
+      ctx.quadraticCurveTo(268, 462, 266, 488);
+      ctx.lineTo(264, 590);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ulna Distal + Processo Estiloide Ulnar
+      const ulnGrad = ctx.createLinearGradient(278, 0, 326, 0);
+      ulnGrad.addColorStop(0, '#F8FAFC');
+      ulnGrad.addColorStop(0.25, '#BAE6FD');
+      ulnGrad.addColorStop(0.55, '#1E3A8A');
+      ulnGrad.addColorStop(0.85, '#BAE6FD');
+      ulnGrad.addColorStop(1, '#F8FAFC');
+
+      ctx.fillStyle = ulnGrad;
+      ctx.beginPath();
+      ctx.moveTo(280, 590);
+      ctx.lineTo(281, 466);
+      ctx.quadraticCurveTo(282, 448, 298, 448);
+      ctx.quadraticCurveTo(314, 448, 318, 437);
+      ctx.quadraticCurveTo(324, 437, 324, 456);
+      ctx.lineTo(320, 590);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 5. MARCAS HOSPITALARES DE CANTO E ESCALA MILIMETRADA
+      ctx.fillStyle = '#7DD3FC';
+      ctx.strokeStyle = '#7DD3FC';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 18, 32, 32);
+      ctx.font = 'bold 21px JetBrains Mono, monospace';
+      ctx.fillText('R', 29, 41);
+
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillText('PA HAND', 20, 68);
+      ctx.fillText('52 kVp', 442, 36);
+      ctx.fillText('3.2 mAs', 442, 58);
+
+      // Escala de 50mm à direita
+      ctx.beginPath();
+      ctx.moveTo(522, 155);
+      ctx.lineTo(522, 395);
+      for (let sy = 155; sy <= 395; sy += 60) {
+        ctx.moveTo(510, sy);
+        ctx.lineTo(528, sy);
+      }
+      ctx.stroke();
+      ctx.font = 'bold 14px JetBrains Mono, monospace';
+      ctx.fillText('50mm', 488, 416);
+    }
+
+    function renderHandXrayCanvas() {
+      const canvas = document.getElementById('handXrayCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+
+      if (handXrayMode === 'bone') {
+        ctx.filter = 'contrast(1.42) brightness(1.12) saturate(1.15)';
+      } else if (handXrayMode === 'invert') {
+        ctx.filter = 'invert(0.92) hue-rotate(180deg) contrast(1.22)';
+      } else {
+        ctx.filter = 'none';
+      }
+
+      ctx.drawImage(handOffscreenCanvas, 0, 0, W, H);
+      ctx.restore();
+
+      // Lupa de fluoroscopia em tempo real (sempre nítida por cima)
+      if (handPointer.active) {
+        const lx = handPointer.x * 2;
+        const ly = handPointer.y * 2;
+        const radius = 128;
+        const zoom = 1.62;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(lx, ly, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = '#03060C';
+        ctx.fillRect(lx - radius, ly - radius, radius * 2, radius * 2);
+
+        if (handXrayMode === 'bone') {
+          ctx.filter = 'contrast(1.68) brightness(1.22)';
+        } else if (handXrayMode === 'invert') {
+          ctx.filter = 'invert(0.92) hue-rotate(180deg) contrast(1.35)';
+        } else {
+          ctx.filter = 'contrast(1.36) brightness(1.16)';
+        }
+
+        const srcSize = (radius * 2) / zoom;
+        const sx = Math.max(0, Math.min(W - srcSize, lx - srcSize * 0.5));
+        const sy = Math.max(0, Math.min(H - srcSize, ly - srcSize * 0.5));
+        ctx.drawImage(handOffscreenCanvas, sx, sy, srcSize, srcSize, lx - radius, ly - radius, radius * 2, radius * 2);
+        ctx.filter = 'none';
+
+        // Retículo de mira cirúrgica
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(lx - radius, ly); ctx.lineTo(lx + radius, ly);
+        ctx.moveTo(lx, ly - radius); ctx.lineTo(lx, ly + radius);
+        ctx.stroke();
+        ctx.restore();
+
+        // Aro luminoso externo da lupa
+        ctx.save();
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 4;
+        ctx.shadowColor = 'rgba(56, 189, 248, 0.85)';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(lx, ly, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Etiqueta anatômica flutuante acima ou abaixo da lupa
+        const tagText = `🔍 ${handPointer.shortLabel} (1.6x)`;
+        ctx.font = 'bold 21px JetBrains Mono, monospace';
+        const tw = ctx.measureText(tagText).width + 26;
+        const th = 34;
+        const tx = Math.max(12, Math.min(W - tw - 12, lx - tw * 0.5));
+        const ty = ly > 180 ? ly - radius - th - 10 : ly + radius + 10;
+
+        ctx.fillStyle = 'rgba(6, 12, 24, 0.94)';
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tw, th, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillText(tagText, tx + 13, ty + 23);
+      }
+    }
+
+    buildAnatomicalHandOffscreen();
+    renderHandXrayCanvas();
+
+    function setHandXrayMode(mode, btn) {
+      handXrayMode = mode;
+      document.querySelectorAll('.xray-mode-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderHandXrayCanvas();
+      playTone(640, 'sine', 0.07);
+    }
+
+    function selectS1Feature(idx, el) {
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('handCaption').textContent = s1Notes[idx];
+      playTone(580, 'sine', 0.08);
+    }
+
+    function moveHandLens(e) {
+      const vp = document.getElementById('handViewport');
+      const rect = vp.getBoundingClientRect();
+
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+
+      const rx = x / rect.width;
+      const ry = y / rect.height;
+      let shortLabel = "Tecidos Moles";
+      let region = "Tecido Mole e Ar (Radiotransparente)";
+      let explain = "<strong>Baixa atenuação:</strong> Pele, gordura e ar têm baixo número atômico (Z), permitindo que quase todos os fótons atinjam o detector (tonalidade escura).";
+
+      if (rx > 0.34 && rx < 0.62 && ry > 0.74) {
+        shortLabel = rx < 0.49 ? "Rádio Distal" : "Ulna Distal";
+        region = rx < 0.49 ? "Rádio Distal + Processo Estiloide" : "Ulna Distal + Processo Estiloide";
+        explain = "<strong>Cortical vs. Medular:</strong> Observe a borda branca espessa (osso cortical compacto, rico em cálcio) envolvendo o interior mais escuro (canal medular esponjoso).";
+      } else if (rx > 0.32 && rx < 0.60 && ry >= 0.63 && ry <= 0.74) {
+        shortLabel = "Ossos do Carpo";
+        region = "Ossos do Carpo (Fileiras Proximal e Distal)";
+        explain = "<strong>8 Ossos Curtos do Punho:</strong> Escafoide, semilunar, piramidal, pisiforme (sobreposto), trapézio, trapezoide, capitato e hamato (com hâmulo).";
+      } else if (rx > 0.14 && rx < 0.34 && ry > 0.44 && ry < 0.66) {
+        shortLabel = "1º Dedo + Sesamoides";
+        region = "1º Quirodáctilo / Polegar e Sesamoides";
+        explain = "<strong>Anatomia do Polegar:</strong> Formado pelo 1º metacarpo (com 2 pequenos ossos sesamoides na cabeça) e apenas duas falanges: proximal e distal.";
+      } else if (rx >= 0.32 && rx < 0.74 && ry > 0.14 && ry < 0.63) {
+        shortLabel = ry < 0.43 ? "Falanges e Articulações" : "Metacarpos";
+        region = ry < 0.43 ? "Falanges (Proximal, Média e Distal)" : "Metacarpos (2º ao 5º)";
+        explain = "<strong>Espaços Articulares Escuros:</strong> As linhas escuras entre as bases côncavas e cabeças arredondadas correspondem à cartilagem articular (radiotransparente).";
+      }
+
+      handPointer = { active: true, x, y, shortLabel };
+      renderHandXrayCanvas();
+
+      document.getElementById('handCaption').textContent = region;
+      document.getElementById('handExplainBox').innerHTML = explain;
+    }
+
+    function resetHandLens() {
+      handPointer.active = false;
+      renderHandXrayCanvas();
+      document.getElementById('handCaption').textContent = "Passe o visor sobre a radiografia para ampliar";
+      document.getElementById('handExplainBox').innerHTML = "<strong>Por que os ossos ficam brancos?</strong> O cálcio (Z=20) absorve muitos fótons (<strong>radiopaco</strong>), enquanto pele e músculos deixam a radiação passar (<strong>radiotransparente</strong>).";
+    }
+
+    /* ==================== SLIDE 2: LINHA DO TEMPO COM IMAGENS ==================== */
+    const timelineData = [
+      {
+        text: "<strong>1895 — A Descoberta de Röntgen (Nobel de Física de 1901):</strong> Em 8 de novembro de 1895, em Würzburg (Alemanha), Wilhelm Röntgen investigava descargas elétricas em um <strong>Tubo de Crookes</strong> coberto com papelão preto. Mesmo sem passagem de luz visível, uma tela revestida com <strong>platinocianeto de bário</strong> a mais de 1 metro começou a emitir fluorescência verde. Por desconhecer a natureza daquela radiação invisível e penetrante, batizou-a de <em>'Raios X'</em>.",
+        caption: "Tubo de Crookes + Tela Fluorescente (1895)",
+        svg: `
+          <svg viewBox="0 0 220 115" width="210" height="108">
+            <rect width="220" height="115" rx="8" fill="#050A18"/>
+            <ellipse cx="55" cy="58" rx="34" ry="20" fill="#1E293B" stroke="#60A5FA" stroke-width="1.8"/>
+            <rect x="24" y="53" width="14" height="10" fill="#94A3B8"/>
+            <circle cx="55" cy="58" r="9" fill="#38BDF8" opacity="0.45"/>
+            <g stroke="#38BDF8" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.8">
+              <line x1="90" y1="48" x2="165" y2="34"/>
+              <line x1="90" y1="58" x2="165" y2="58"/>
+              <line x1="90" y1="68" x2="165" y2="82"/>
+            </g>
+            <rect x="168" y="24" width="12" height="68" rx="3" fill="#10B981" stroke="#6EE7B7" stroke-width="1.5"/>
+            <ellipse cx="174" cy="58" rx="18" ry="30" fill="#10B981" opacity="0.22"/>
+            <text x="22" y="102" fill="#93C5FD" font-family="JetBrains Mono" font-size="8">Tubo de Crookes</text>
+            <text x="134" y="102" fill="#6EE7B7" font-family="JetBrains Mono" font-size="8">Tela Bário</text>
+          </svg>`
+      },
+      {
+        text: "<strong>Primeiras Radiografias (Dezembro de 1895):</strong> Röntgen substituiu a tela fluorescente por chapas fotográficas de vidro e pediu que sua esposa, <strong>Anna Bertha Röntgen</strong>, mantivesse a mão imóvel por cerca de <strong>15 minutos</strong> sob o feixe. A chapa revelou nitidamente os ossos da mão e a sombra densa de sua aliança de ouro — inaugurando o diagnóstico médico por imagem sem cirurgia.",
+        caption: "Chapa Histórica — Mão de Bertha Röntgen",
+        svg: `
+          <svg viewBox="0 0 220 115" width="210" height="108">
+            <rect width="220" height="115" rx="8" fill="#1C1917"/>
+            <rect x="35" y="8" width="150" height="99" rx="4" fill="#292524" stroke="#A8A29E" stroke-width="1.5"/>
+            <g stroke="#E7E5E4" stroke-width="4" stroke-linecap="round" opacity="0.85">
+              <line x1="105" y1="98" x2="105" y2="74"/>
+              <line x1="115" y1="98" x2="115" y2="75"/>
+              <line x1="88" y1="66" x2="72" y2="48"/>
+              <line x1="98" y1="64" x2="94" y2="26"/>
+              <line x1="108" y1="63" x2="108" y2="20"/>
+              <line x1="118" y1="64" x2="122" y2="25"/>
+              <line x1="127" y1="66" x2="136" y2="36"/>
+            </g>
+            <rect x="116" y="42" width="10" height="5" rx="1.5" fill="#FDE047" stroke="#FEF08A" stroke-width="1"/>
+            <text x="44" y="21" fill="#D6D3D1" font-family="JetBrains Mono" font-size="7.5">22 DEZ 1895 • ANEL</text>
+          </svg>`
+      },
+      {
+        text: "<strong>Século XX — O Tubo de Coolidge (1913) e Expansão Clínica:</strong> Os primeiros tubos dependiam de gás residual e eram instáveis. Em 1913, <strong>William D. Coolidge</strong> criou o tubo de alto vácuo com filamento aquecido, permitindo controlar de forma independente a <strong>energia (kVp)</strong> e a <strong>quantidade (mA)</strong> dos raios X. Isso consolidou a radiologia hospitalar, a odontologia e a inspeção industrial.",
+        caption: "Ampola de Alto Vácuo de Coolidge (1913)",
+        svg: `
+          <svg viewBox="0 0 220 115" width="210" height="108">
+            <rect width="220" height="115" rx="8" fill="#070D19"/>
+            <line x1="15" y1="58" x2="65" y2="58" stroke="#94A3B8" stroke-width="3"/>
+            <line x1="155" y1="58" x2="205" y2="58" stroke="#94A3B8" stroke-width="3"/>
+            <circle cx="110" cy="58" r="38" fill="rgba(56,189,248,0.08)" stroke="#60A5FA" stroke-width="2"/>
+            <rect x="65" y="46" width="24" height="24" rx="4" fill="rgba(56,189,248,0.08)" stroke="#60A5FA" stroke-width="2"/>
+            <rect x="131" y="46" width="24" height="24" rx="4" fill="rgba(56,189,248,0.08)" stroke="#60A5FA" stroke-width="2"/>
+            <circle cx="84" cy="58" r="5" fill="#F97316"/>
+            <line x1="90" y1="58" x2="124" y2="58" stroke="#38BDF8" stroke-width="2" stroke-dasharray="3 2"/>
+            <polygon points="124,46 134,50 134,66 124,70" fill="#CBD5E1"/>
+            <text x="64" y="106" fill="#93C5FD" font-family="JetBrains Mono" font-size="8">Alto Vácuo • kVp / mA</text>
+          </svg>`
+      },
+      {
+        text: "<strong>Atualidade — Radiologia Digital (DR), Tomografia e IA:</strong> Hoje, detectores digitais planos convertem raios X instantaneamente em imagens de altíssima resolução com <strong>doses muito menores de radiação</strong>. A Tomografia Computadorizada gera cortes 3D milimétricos, enquanto algoritmos de <strong>Inteligência Artificial</strong> reduzem ruídos e destacam achados clínicos em segundos.",
+        caption: "Estação Digital DR + Análise por IA (Hoje)",
+        svg: `
+          <svg viewBox="0 0 220 115" width="210" height="108">
+            <rect width="220" height="115" rx="8" fill="#030712"/>
+            <rect x="26" y="10" width="168" height="84" rx="6" fill="#0F172A" stroke="#38BDF8" stroke-width="1.8"/>
+            <rect x="96" y="94" width="28" height="8" fill="#475569"/>
+            <rect x="78" y="102" width="64" height="5" rx="2" fill="#64748B"/>
+            <ellipse cx="92" cy="52" rx="18" ry="26" fill="#1E293B" stroke="#7DD3FC" stroke-width="1.2"/>
+            <ellipse cx="128" cy="52" rx="18" ry="26" fill="#1E293B" stroke="#7DD3FC" stroke-width="1.2"/>
+            <line x1="110" y1="24" x2="110" y2="82" stroke="#E0F2FE" stroke-width="3" stroke-dasharray="4 2"/>
+            <rect x="115" y="34" width="24" height="22" rx="2" fill="none" stroke="#10B981" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <text x="34" y="22" fill="#38BDF8" font-family="JetBrains Mono" font-size="7.5">DR PACS • IA 99.2%</text>
+            <text x="144" y="46" fill="#6EE7B7" font-family="JetBrains Mono" font-size="7">SCAN OK</text>
+          </svg>`
+      }
+    ];
+
+    function selectTimeline(idx) {
+      document.querySelectorAll('.t-card').forEach((c, i) => c.classList.toggle('active', i === idx));
+      document.querySelectorAll('.timeline-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+      const item = timelineData[idx];
+      document.getElementById('timelineDetail').innerHTML = `
+        <div style="line-height:1.55;">${item.text}</div>
+        <div class="timeline-visual-frame">
+          ${item.svg}
+          <div class="timeline-visual-caption">${item.caption}</div>
+        </div>
+      `;
+      playTone(500 + idx * 60, 'sine', 0.09);
+    }
+    selectTimeline(0);
+
+    /* ==================== SLIDE 3: PROPRIEDADES FÍSICAS ==================== */
+    let currentProp = 'penetracao';
+    let propSubOption = 0;
+    let propTick = 0;
+
+    const propConfig = {
+      penetracao: {
+        badge: 'Penetração',
+        subtitle: 'Capacidade de atravessar materiais opacos à luz visível',
+        controls: ['Comparar: Tecido vs. Chumbo', 'Feixe Alta Energia (120 kVp)'],
+        caption: '<strong>Princípio &amp; Aplicação:</strong> Depende da energia do fóton (kVp) e da densidade/número atômico (Z) da barreira. Enquanto tecidos moles (Z≈7,4) são facilmente atravessados, o <strong>chumbo (Z=82)</strong> bloqueia o feixe e é usado em aventais e paredes blindadas.'
+      },
+      ionizacao: {
+        badge: 'Ionização',
+        subtitle: 'Remoção de elétrons orbitais e formação de pares iônicos',
+        controls: ['⚡ Simular Colisão Ionizante'],
+        caption: '<strong>Princípio &amp; Aplicação:</strong> Ao arrancar elétrons dos átomos, os raios X quebram ligações químicas. Esse efeito permite medir a radiação em <strong>câmaras de ionização</strong> e exige controle rigoroso de dose para evitar danos celulares.'
+      },
+      atenuacao: {
+        badge: 'Atenuação',
+        subtitle: 'Redução exponencial da intensidade ao cruzar um meio',
+        controls: ['Espessura Fina (2 cm)', 'Espessura Grossa (6 cm)'],
+        caption: '<strong>Princípio &amp; Aplicação:</strong> A atenuação soma <em>absorção</em> + <em>espalhamento</em>. Pacientes mais espessos ou regiões densas (como abdômen e coluna) atenuam mais fótons, exigindo ajuste de kVp e mAs para manter a nitidez da imagem.'
+      },
+      fluorescencia: {
+        badge: 'Fluorescência',
+        subtitle: 'Conversão de Raios X invisíveis em fótons de luz visível',
+        controls: ['Feixe Ligado', 'Feixe Desligado'],
+        caption: '<strong>Princípio &amp; Aplicação:</strong> Cristais cintiladores (como <strong>Iodeto de Césio — CsI</strong> ou oxissulfeto de gadolínio) absorvem raios X e emitem luz visível, base dos detectores digitais indiretos (DR) e das telas intensificadoras.'
+      },
+      propagacao: {
+        badge: 'Propagação',
+        subtitle: 'Trajetória retilínea e divergente a 300.000 km/s',
+        controls: ['Feixe Retilíneo no Vácuo'],
+        caption: '<strong>Princípio &amp; Aplicação:</strong> Como não têm carga elétrica, não sofrem desvio magnético e viajam em linha reta a partir do ponto focal. Isso permite usar <strong>colimadores de chumbo</strong> para delimitar exatamente a área irradiada no paciente.'
+      }
+    };
+
+    function setPropertyDemo(prop, el) {
+      currentProp = prop;
+      propSubOption = 0;
+      document.querySelectorAll('.prop-item').forEach(i => i.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      const cfg = propConfig[prop];
+      document.getElementById('propBadge').textContent = cfg.badge;
+      document.getElementById('propSubtitle').textContent = cfg.subtitle;
+      document.getElementById('propCaption').innerHTML = cfg.caption;
+
+      const ctrlBox = document.getElementById('propControls');
+      ctrlBox.innerHTML = '';
+      cfg.controls.forEach((label, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'prop-ctrl-btn' + (idx === 0 ? ' active' : '');
+        btn.textContent = label;
+        btn.onclick = () => {
+          propSubOption = idx;
+          ctrlBox.querySelectorAll('.prop-ctrl-btn').forEach((b, bIdx) => b.classList.toggle('active', bIdx === idx));
+          playTone(620, 'triangle', 0.08);
+        };
+        ctrlBox.appendChild(btn);
+      });
+
+      playTone(540, 'triangle', 0.08);
+    }
+
+    setPropertyDemo('penetracao');
+
+    function drawRoundTag(ctx, x, y, text, bg, fg) {
+      ctx.font = 'bold 11px Inter, sans-serif';
+      const w = ctx.measureText(text).width + 16;
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - 10, w, 20, 6);
+      ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x, y + 4);
+      ctx.textAlign = 'left';
+    }
+
+    function animatePropCanvas() {
+      const canvas = document.getElementById('propCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        propTick += 0.045;
+
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+        ctx.lineWidth = 1;
+        for (let gx = 40; gx < W; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+        }
+
+        if (currentProp === 'penetracao') {
+          const highEnergy = propSubOption === 1;
+
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(215, 26, 22, 62);
+          ctx.strokeRect(215, 26, 22, 62);
+          drawRoundTag(ctx, 226, 16, 'TECIDO MOLE', '#0F172A', '#7DD3FC');
+
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#94A3B8';
+          ctx.fillRect(212, 124, 28, 62);
+          ctx.strokeRect(212, 124, 28, 62);
+          drawRoundTag(ctx, 226, 114, 'CHUMBO (Pb)', '#0F172A', '#E2E8F0');
+
+          for (let i = 0; i < 4; i++) {
+            const px = ((propTick * 55 + i * 105) % 410) + 25;
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath(); ctx.arc(px, 57, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(56,189,248,0.25)';
+            ctx.fillRect(px - 18, 55, 18, 4);
+          }
+          ctx.fillStyle = '#10B981';
+          ctx.font = 'bold 11px Inter';
+          ctx.fillText('✔ Atravessa', 330, 61);
+
+          const maxStopX = highEnergy ? 236 : 210;
+          for (let i = 0; i < 4; i++) {
+            const rawX = ((propTick * 55 + i * 65) % 210) + 25;
+            const px = Math.min(rawX, maxStopX);
+            ctx.fillStyle = rawX >= maxStopX - 4 ? '#EF4444' : '#38BDF8';
+            ctx.beginPath(); ctx.arc(px, 155, 5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#F87171';
+          ctx.fillText('✖ Bloqueado', 330, 159);
+
+        } else if (currentProp === 'ionizacao') {
+          const cx = 250, cy = 108;
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(cx, cy, 44, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, 74, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0B132B';
+          ctx.font = 'bold 11px Inter';
+          ctx.textAlign = 'center';
+          ctx.fillText('ÍON +', cx, cy + 4);
+          ctx.textAlign = 'left';
+
+          const e1x = cx + Math.cos(propTick) * 44;
+          const e1y = cy + Math.sin(propTick) * 44;
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath(); ctx.arc(e1x, e1y, 6, 0, Math.PI * 2); ctx.fill();
+
+          const cycle = (propTick * 0.45) % 1;
+          const photonX = 30 + cycle * 220;
+          if (cycle < 0.85) {
+            ctx.strokeStyle = '#38BDF8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let x = photonX - 35; x <= photonX; x += 4) {
+              const y = (cy - 60) + Math.sin(x * 0.3) * 6;
+              if (x === photonX - 35) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            drawRoundTag(ctx, photonX - 15, cy - 78, 'Fóton Raio-X', '#0B5ED7', '#fff');
+          }
+
+          const ejectedProg = Math.max(0, (cycle - 0.5) * 2);
+          const ex = cx + 55 + ejectedProg * 125;
+          const ey = cy - 50 - ejectedProg * 35;
+          ctx.fillStyle = '#10B981';
+          ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
+          if (ejectedProg > 0.05) {
+            drawRoundTag(ctx, ex, ey - 16, 'Elétron Arrancado (e⁻)', '#065F46', '#A7F3D0');
+          }
+
+        } else if (currentProp === 'atenuacao') {
+          const thick = propSubOption === 1 ? 95 : 42;
+          const bx = 195;
+
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.28)';
+          ctx.strokeStyle = '#60A5FA';
+          ctx.lineWidth = 2;
+          ctx.fillRect(bx, 32, thick, 150);
+          ctx.strokeRect(bx, 32, thick, 150);
+          drawRoundTag(ctx, bx + thick / 2, 20, propSubOption === 1 ? 'MEIO ESPESSO (6 cm)' : 'MEIO FINO (2 cm)', '#0F172A', '#93C5FD');
+
+          const lanes = [55, 88, 121, 154];
+          const passCount = propSubOption === 1 ? 1 : 3;
+
+          lanes.forEach((ly, idx) => {
+            const canPass = idx < passCount;
+            const limitX = canPass ? 430 : bx + thick * 0.45;
+            const px = ((propTick * 60 + idx * 55) % (limitX - 30)) + 30;
+
+            ctx.fillStyle = canPass ? '#38BDF8' : (px > bx ? '#F59E0B' : '#38BDF8');
+            ctx.beginPath(); ctx.arc(px, ly, 5.5, 0, Math.PI * 2); ctx.fill();
+          });
+
+          drawRoundTag(ctx, 85, 198, 'Feixe Incidente: 100%', '#0F172A', '#38BDF8');
+          drawRoundTag(ctx, 370, 198, propSubOption === 1 ? 'Transmitido: 25%' : 'Transmitido: 75%', '#0F172A', '#10B981');
+
+        } else if (currentProp === 'fluorescencia') {
+          const beamOn = propSubOption === 0;
+
+          ctx.fillStyle = '#1E293B';
+          ctx.fillRect(20, 88, 50, 40);
+          drawRoundTag(ctx, 45, 76, 'FONTE RX', '#0F172A', '#94A3B8');
+
+          ctx.fillStyle = beamOn ? '#10B981' : '#1E293B';
+          ctx.shadowBlur = beamOn ? 25 : 0;
+          ctx.shadowColor = '#10B981';
+          ctx.fillRect(280, 32, 22, 150);
+          ctx.shadowBlur = 0;
+          drawRoundTag(ctx, 291, 20, 'TELA CINTILADORA', '#0F172A', beamOn ? '#6EE7B7' : '#94A3B8');
+
+          if (beamOn) {
+            for (let i = 0; i < 4; i++) {
+              const px = 75 + ((propTick * 75 + i * 50) % 205);
+              ctx.fillStyle = '#38BDF8';
+              ctx.beginPath(); ctx.arc(px, 108, 4.5, 0, Math.PI * 2); ctx.fill();
+            }
+            drawRoundTag(ctx, 175, 86, 'Raios X (Invisíveis)', '#0B5ED7', '#fff');
+
+            for (let w = -2; w <= 2; w++) {
+              ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.moveTo(304, 108 + w * 22);
+              ctx.lineTo(425, 108 + w * 30 + Math.sin(propTick * 3 + w) * 6);
+              ctx.stroke();
+            }
+            drawRoundTag(ctx, 375, 196, 'Luz Visível Emitida!', '#065F46', '#A7F3D0');
+          } else {
+            ctx.fillStyle = '#64748B';
+            ctx.font = 'bold 12px Inter';
+            ctx.fillText('Feixe desligado — sem emissão de luz', 135, 114);
+          }
+
+        } else if (currentProp === 'propagacao') {
+          const rays = [50, 88, 126, 164];
+          rays.forEach((ry, idx) => {
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(35, ry); ctx.lineTo(425, ry); ctx.stroke();
+
+            const px = 35 + ((propTick * 120 + idx * 35) % 390);
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath(); ctx.arc(px, ry, 5, 0, Math.PI * 2); ctx.fill();
+          });
+          drawRoundTag(ctx, 230, 20, 'Trajetória Retilínea • c = 300.000 km/s', '#0B5ED7', '#fff');
+          drawRoundTag(ctx, 230, 194, 'Não sofre desvio por campos magnéticos', '#0F172A', '#93C5FD');
+        }
+      }
+      requestAnimationFrame(animatePropCanvas);
+    }
+    animatePropCanvas();
+
+    /* ==================== SLIDE 4: SIMULADOR TUBO DE COOLIDGE ==================== */
+    let pulseFlash = 0;
+
+    function updateTube() {
+      const ma = parseInt(document.getElementById('ctrlMa').value, 10);
+      const kvp = parseInt(document.getElementById('ctrlKvp').value, 10);
+      document.getElementById('lblMa').textContent = ma + ' mA';
+      document.getElementById('lblKvp').textContent = kvp + ' kVp';
+
+      const heat = Math.min(100, Math.round((ma * kvp) / 115));
+      document.getElementById('lblHeat').textContent = heat + '%';
+
+      document.getElementById('stepCard1').classList.toggle('lit', ma > 10);
+      document.getElementById('stepCard2').classList.toggle('lit', kvp > 20);
+      document.getElementById('stepCard3').classList.toggle('lit', ma > 10 && kvp > 20);
+      document.getElementById('stepCard4').classList.toggle('lit', ma > 25 && kvp > 35);
+
+      const st = document.getElementById('tubeStatus');
+      const note = document.getElementById('tubePhysicsNote');
+
+      if (ma <= 10) {
+        st.textContent = "1. Aqueça o Filamento (mA)";
+        note.innerHTML = "<strong>Etapa 1 (Cátodo):</strong> Aumente o <strong>mA</strong> para aquecer o filamento de tungstênio e liberar elétrons por <em>emissão termiônica</em>.";
+      } else if (kvp <= 20) {
+        st.textContent = "2. Aumente a Tensão (kVp)";
+        note.innerHTML = `<strong>Nuvem eletrônica pronta (${ma} mA):</strong> Agora aumente o <strong>kVp</strong> para criar o campo elétrico que acelera os elétrons contra o ânodo.`;
+      } else {
+        st.textContent = "☢ Gerando Raios X!";
+        const radType = kvp >= 70
+          ? "produzindo <strong>Radiação de Freamento (Bremsstrahlung)</strong> + <strong>Radiação Característica</strong> (camada K do tungstênio, acima de 69,5 keV)."
+          : "produzindo predominantemente <strong>Radiação de Freamento (Bremsstrahlung)</strong> pela desaceleração junto aos núcleos de tungstênio.";
+        note.innerHTML = `<strong>Física no Alvo (${kvp} kVp / ${ma} mA):</strong> Os elétrons colidem a alta velocidade, ${radType} O disco gira para dissipar os <strong>99% de calor</strong>.`;
+      }
+    }
+
+    function fireXrayPulse() {
+      const ma = parseInt(document.getElementById('ctrlMa').value, 10);
+      const kvp = parseInt(document.getElementById('ctrlKvp').value, 10);
+      if (ma <= 10 || kvp <= 20) {
+        document.getElementById('ctrlMa').value = 65;
+        document.getElementById('ctrlKvp').value = 85;
+        updateTube();
+      }
+      pulseFlash = 1.0;
+      playTone(220, 'sawtooth', 0.25, 0.08);
+      setTimeout(() => playTone(880, 'sine', 0.18, 0.06), 80);
+    }
+
+    let tubeAnimTick = 0;
+    function animateTubeCanvas() {
+      const canvas = document.getElementById('tubeCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        tubeAnimTick += 0.06;
+        if (pulseFlash > 0) pulseFlash = Math.max(0, pulseFlash - 0.04);
+
+        const ma = parseInt(document.getElementById('ctrlMa').value, 10);
+        const kvp = parseInt(document.getElementById('ctrlKvp').value, 10);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(35, 30, 430, 112, 56);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(65, 65, 26, 42);
+        const glow = Math.min(255, ma * 2.5);
+        ctx.fillStyle = `rgb(${Math.max(80, glow)}, ${Math.round(glow * 0.45)}, 30)`;
+        ctx.shadowBlur = ma / 3;
+        ctx.shadowColor = '#F97316';
+        ctx.beginPath();
+        ctx.arc(96, 86, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.save();
+        ctx.translate(390, 86);
+        ctx.rotate(-0.32);
+        const heat = (ma * kvp) / 12000;
+        ctx.fillStyle = `rgb(${140 + heat * 115}, ${150 - heat * 70}, ${165 - heat * 90})`;
+        ctx.fillRect(-12, -34, 24, 68);
+        ctx.restore();
+
+        if (ma > 10 && kvp > 20) {
+          const count = Math.ceil(ma / 12);
+          const speed = 2 + (kvp / 18);
+          for (let i = 0; i < count; i++) {
+            const ex = 108 + ((tubeAnimTick * speed * 18 + i * 37) % 270);
+            const ey = 86 + Math.sin(i * 2.1) * 8;
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath();
+            ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const alpha = Math.min(0.75, (kvp / 140) + pulseFlash * 0.5);
+          const grad = ctx.createLinearGradient(385, 95, 385, 188);
+          grad.addColorStop(0, `rgba(16, 185, 129, ${alpha})`);
+          grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(385, 95);
+          ctx.lineTo(335, 188);
+          ctx.lineTo(435, 188);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#6EE7B7';
+          ctx.font = 'bold 11px JetBrains Mono';
+          ctx.fillText('FEIXE ÚTIL DE RAIOS X', 318, 180);
+        }
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = 'bold 11px Inter';
+        ctx.fillText('CÁTODO (-)', 55, 22);
+        ctx.fillText('ÂNODO (+)', 362, 22);
+      }
+      requestAnimationFrame(animateTubeCanvas);
+    }
+    animateTubeCanvas();
+
+    /* ==================== SLIDE 5: CALCULADORA KVP & MAS ==================== */
+    function updateEnergyCalc() {
+      const kvp = parseInt(document.getElementById('calcKvp').value, 10);
+      const ma = parseInt(document.getElementById('calcMa').value, 10);
+      const t = parseFloat(document.getElementById('calcTime').value);
+
+      document.getElementById('calcKvpVal').textContent = kvp + ' kVp';
+      document.getElementById('calcMaVal').textContent = ma + ' mA';
+      document.getElementById('calcTimeVal').textContent = t.toFixed(2) + ' s';
+
+      const mas = (ma * t).toFixed(1);
+      document.getElementById('resEmax').innerHTML = `E máx. = e × U &nbsp;→&nbsp; ${kvp} keV`;
+      document.getElementById('resMas').innerHTML = `mAs = ${ma} mA × ${t.toFixed(2)} s = ${mas} mAs`;
+
+      const tip = document.getElementById('paramPracticalTip');
+      if (kvp < 65) {
+        tip.innerHTML = `<strong>Perfil atual (${kvp} keV | ${mas} mAs):</strong> Feixe de baixa penetração e <strong>alto contraste</strong>, indicado para extremidades finas (mão, punho, pé).`;
+      } else if (kvp <= 95) {
+        tip.innerHTML = `<strong>Perfil atual (${kvp} keV | ${mas} mAs):</strong> Penetração e contraste equilibrados, indicado para articulações maiores (joelho, ombro) e crânio.`;
+      } else {
+        tip.innerHTML = `<strong>Perfil atual (${kvp} keV | ${mas} mAs):</strong> Feixe de <strong>alta penetração</strong> e escala longa de cinzas, ideal para tórax, coluna lombar e abdômen.`;
+      }
+    }
+
+    /* ==================== SLIDE 6: SCANNER DE TÓRAX ==================== */
+    function updateChestCalibration() {
+      const kvp = parseInt(document.getElementById('scanKvp').value, 10);
+      const mas = parseInt(document.getElementById('scanMas').value, 10);
+      document.getElementById('scanKvpLbl').textContent = kvp + ' kVp';
+      document.getElementById('scanMasLbl').textContent = mas + ' mAs';
+
+      const brightness = 0.48 + (mas / 32);
+      const contrast = 0.65 + (kvp / 110);
+      document.getElementById('chestSvg').style.filter = `brightness(${brightness}) contrast(${contrast})`;
+
+      const badge = document.getElementById('scanScoreBadge');
+      if (kvp >= 75 && kvp <= 100 && mas >= 18 && mas <= 35) {
+        badge.textContent = "✔ Calibração Ideal!";
+        badge.style.background = "#065F46";
+        badge.style.color = "#6EE7B7";
+      } else {
+        badge.textContent = kvp < 75 ? "Baixa penetração (↑ kVp)" : (mas < 18 ? "Subexposto (↑ mAs)" : "Ajustando...");
+        badge.style.background = "#1E293B";
+        badge.style.color = "#FBBF24";
+      }
+    }
+    updateChestCalibration();
+
+    function moveChestScanner(e) {
+      const vp = document.getElementById('chestViewport');
+      const mask = document.getElementById('chestMask');
+      const rect = vp.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      mask.style.maskImage = `radial-gradient(circle at ${x}px ${y}px, transparent 68px, black 98px)`;
+      mask.style.webkitMaskImage = `radial-gradient(circle at ${x}px ${y}px, transparent 68px, black 98px)`;
+
+      const rx = x / rect.width;
+      const ry = y / rect.height;
+      let info = "<strong>Tecidos Moles (Z≈7,4):</strong> Músculos e pele têm densidade intermediária (~1,0 g/cm³), aparecendo em tons de cinza.";
+      if (rx > 0.46 && rx < 0.54) {
+        info = "<strong>Coluna Vertebral Torácica (Osso — Z=20):</strong> Alta densidade (~1,85 g/cm³) e espessura bloqueiam grande parte do feixe (branco intenso).";
+      } else if (rx > 0.42 && rx < 0.57 && ry > 0.48 && ry < 0.74) {
+        info = "<strong>Silhueta Cardíaca e Mediastino:</strong> Sangue e músculo cardíaco têm maior espessura que os pulmões, destacando o coração em cinza-claro.";
+      } else if ((rx > 0.32 && rx < 0.45 && ry > 0.30 && ry < 0.72) || (rx > 0.55 && rx < 0.68 && ry > 0.30 && ry < 0.72)) {
+        info = "<strong>Campos Pulmonares (Ar — ρ≈0,0012 g/cm³):</strong> Baixíssima atenuação deixa os fótons passarem livremente (preto), contrastando com os arcos costais brancos.";
+      }
+      document.getElementById('chestReadout').innerHTML = info;
+    }
+
+    /* ==================== SLIDE 7: LEI DE BEER-LAMBERT ==================== */
+    let interactionMode = 'fotoeletrico';
+
+    const interactionDetails = {
+      fotoeletrico: "<strong>Impacto na Radiologia (Fotoelétrico):</strong> Predomina em <em>baixas energias (kVp menor)</em> e tecidos de <em>alto número atômico (osso, contraste iodado/bário)</em>. Como o fóton é 100% absorvido, produz excelente contraste anatômico, mas aumenta a dose absorvida pelo paciente.",
+      compton: "<strong>Impacto na Radiologia (Compton):</strong> Predomina em <em>altas energias</em> e <em>tecidos moles</em>. Os fótons espalhados atingem o detector em ângulos aleatórios (criando 'névoa' que reduz o contraste — exigindo grade antidifusora) e representam o principal risco ocupacional para a equipe.",
+      coerente: "<strong>Impacto na Radiologia (Coerente / Rayleigh):</strong> Ocorre abaixo de 10 keV sem ionizar átomos. Contribui com menos de 5% das interações na radiologia diagnóstica, causando apenas leve espalhamento sem deposição de dose."
+    };
+
+    function setInteractionMode(mode, el) {
+      interactionMode = mode;
+      document.querySelectorAll('.inter-pill').forEach(p => p.classList.remove('active'));
+      if (el) el.classList.add('active');
+      document.getElementById('interDetailCard').innerHTML = interactionDetails[mode];
+      playTone(620, 'sine', 0.08);
+    }
+    setInteractionMode('fotoeletrico');
+
+    function updateBeer() {
+      const mu = parseFloat(document.getElementById('beerMu').value);
+      const x = parseFloat(document.getElementById('beerX').value);
+
+      let matName = "Tecido";
+      if (mu > 0.75) matName = "Osso/Chumbo";
+      else if (mu < 0.2) matName = "Ar/Gordura";
+
+      document.getElementById('beerMuLbl').textContent = `${matName} (${mu.toFixed(2)})`;
+      document.getElementById('beerXLbl').textContent = `${x.toFixed(1)} cm`;
+
+      const ratio = Math.exp(-mu * x) * 100;
+      document.getElementById('beerResultText').textContent = `I = ${ratio.toFixed(1)}% de I₀`;
+    }
+    updateBeer();
+
+    let beerTick = 0;
+    function animateBeerCanvas() {
+      const canvas = document.getElementById('beerCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        beerTick += 0.05;
+
+        const mu = parseFloat(document.getElementById('beerMu').value);
+        const x = parseFloat(document.getElementById('beerX').value);
+        const blockW = 24 + x * 24;
+        const bx = 200;
+
+        ctx.fillStyle = `rgba(59, 130, 246, ${0.22 + mu * 0.45})`;
+        ctx.strokeStyle = '#60A5FA';
+        ctx.lineWidth = 2;
+        ctx.fillRect(bx, 25, blockW, 115);
+        ctx.strokeRect(bx, 25, blockW, 115);
+
+        const ratio = Math.exp(-mu * x);
+        for (let i = 0; i < 6; i++) {
+          const y = 36 + i * 19;
+          const passes = (i / 6) < ratio;
+          const px = 30 + ((beerTick * 95 + i * 40) % (passes ? 400 : bx + blockW * 0.5));
+
+          ctx.fillStyle = passes ? '#38BDF8' : '#F59E0B';
+          ctx.beginPath();
+          ctx.arc(px, y, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!passes && px > bx && interactionMode !== 'fotoeletrico') {
+            ctx.strokeStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.moveTo(px, y);
+            ctx.lineTo(px + 18, y + (i % 2 === 0 ? -16 : 16));
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = 'bold 11px JetBrains Mono';
+        ctx.fillText('I₀ (100%)', 24, 18);
+        ctx.fillText(`I (${(ratio * 100).toFixed(0)}%)`, 365, 18);
+      }
+      requestAnimationFrame(animateBeerCanvas);
+    }
+    animateBeerCanvas();
+
+    /* ==================== SLIDE 8: APLICAÇÕES & QUIZ ==================== */
+    const appDetails = [
+      "<strong>Destaque — Saúde:</strong> Permite diagnósticos rápidos de fraturas, pneumonias, lesões mamárias e reconstruções 3D em tomografia sem necessidade de cirurgia exploratória.",
+      "<strong>Destaque — Indústria:</strong> A radiografia industrial revela bolhas internas, fissuras e corrosão em peças metálicas e dutos sem danificar o componente testado.",
+      "<strong>Destaque — Segurança:</strong> Os aparelhos de bagagem analisam a absorção em diferentes energias para diferenciar materiais orgânicos, plásticos e metais por cores.",
+      "<strong>Destaque — Pesquisa:</strong> A difração de raios X permite mapear distâncias interatômicas, revelando a estrutura de cristais, fármacos e moléculas como o DNA.",
+      "<strong>Destaque — Arqueologia:</strong> Permite examinar o interior de múmias, sarcófagos e camadas ocultas sob pinturas históricas sem comprometer sua preservação."
+    ];
+
+    function selectApp(idx, el) {
+      document.querySelectorAll('.app-pill').forEach(p => p.style.background = '#fff');
+      el.style.background = '#DBEAFE';
+      document.getElementById('appDetailNote').innerHTML = appDetails[idx];
+      playTone(680, 'sine', 0.08);
+    }
+
+    const questionBank = [
+      {
+        slideIdx: 0,
+        topic: "Slide 1 — Natureza dos Raios X",
+        q: "Sobre a natureza física dos raios X, qual afirmação está correta?",
+        opts: [
+          "São fótons eletromagnéticos sem carga elétrica e sem massa de repouso",
+          "São partículas pesadas com carga elétrica positiva",
+          "Propagam-se mais devagar que o som no vácuo",
+          "Possuem comprimento de onda maior que as ondas de rádio"
+        ],
+        ans: 0,
+        why: "Os raios X são ondas eletromagnéticas de alta energia (sem carga nem massa) que viajam à velocidade da luz."
+      },
+      {
+        slideIdx: 0,
+        topic: "Slide 1 — Natureza dos Raios X",
+        q: "Por que os raios X conseguem atravessar estruturas opacas à luz visível?",
+        opts: [
+          "Porque têm alta frequência e comprimento de onda muito pequeno",
+          "Porque possuem carga magnética negativa",
+          "Porque aquecem o ar antes de tocar o objeto",
+          "Porque são refletidos pela pele"
+        ],
+        ans: 0,
+        why: "Seu comprimento de onda curtíssimo (0,01 a 10 nm) e alta frequência conferem energia suficiente para atravessar tecidos."
+      },
+      {
+        slideIdx: 1,
+        topic: "Slide 2 — Descoberta e Evolução",
+        q: "Quem descobriu os raios X em 1895 durante experimentos com tubos de raios catódicos?",
+        opts: [
+          "Marie Curie",
+          "Wilhelm Conrad Röntgen",
+          "William Coolidge",
+          "Albert Einstein"
+        ],
+        ans: 1,
+        why: "Wilhelm Conrad Röntgen descobriu os raios X em novembro de 1895 ao notar a fluorescência de uma tela de platinocianeto de bário."
+      },
+      {
+        slideIdx: 1,
+        topic: "Slide 2 — Descoberta e Evolução",
+        q: "Qual avanço de 1913 permitiu controlar separadamente a energia (kVp) e a quantidade (mA) dos raios X?",
+        opts: [
+          "Platinocianeto de bário",
+          "Tubo de Coolidge de cátodo quente a alto vácuo",
+          "Tela fluorescente simples",
+          "Filme fotográfico de vidro"
+        ],
+        ans: 1,
+        why: "O Tubo de Coolidge introduziu o filamento aquecido a alto vácuo, separando o controle da corrente (mA) da tensão (kVp)."
+      },
+      {
+        slideIdx: 2,
+        topic: "Slide 3 — Propriedades Físicas",
+        q: "Qual propriedade explica o brilho emitido por telas cintiladoras ao receberem raios X invisíveis?",
+        opts: [
+          "Refração magnética",
+          "Fluorescência",
+          "Difração sonora",
+          "Polarização elétrica"
+        ],
+        ans: 1,
+        why: "Na fluorescência, cristais como o iodeto de césio absorvem fótons de raios X e emitem luz visível instantaneamente."
+      },
+      {
+        slideIdx: 2,
+        topic: "Slide 3 — Propriedades Físicas",
+        q: "O que ocorre na propriedade de ionização dos raios X?",
+        opts: [
+          "Os fótons arrancam elétrons dos átomos, formando pares iônicos",
+          "Os raios X perdem toda sua velocidade ao entrar no vácuo",
+          "Os átomos se fundem liberando calor nuclear",
+          "O feixe muda de cor para infravemente"
+        ],
+        ans: 0,
+        why: "A ionização ocorre quando o fóton transfere energia suficiente para remover um elétron orbital, criando um íon positivo e um elétron livre."
+      },
+      {
+        slideIdx: 3,
+        topic: "Slide 4 — Produção na Ampola",
+        q: "Qual componente da ampola é aquecido pelo mA para liberar elétrons por efeito termiônico?",
+        opts: [
+          "Ânodo giratório de cobre",
+          "Filamento do cátodo",
+          "Filtro de alumínio",
+          "Colimador de chumbo"
+        ],
+        ans: 1,
+        why: "A corrente elétrica (mA) aquece o filamento de tungstênio no cátodo, liberando elétrons por emissão termiônica."
+      },
+      {
+        slideIdx: 3,
+        topic: "Slide 4 — Produção na Ampola",
+        q: "Na colisão dos elétrons acelerados contra o alvo de tungstênio, qual é a proporção aproximada de energia gerada?",
+        opts: [
+          "50% raios X e 50% luz visível",
+          "99% raios X e 1% calor",
+          "1% raios X e 99% calor",
+          "80% raios X e 20% som"
+        ],
+        ans: 2,
+        why: "Cerca de 99% da energia cinética dos elétrons vira calor no alvo, e apenas ~1% é convertido em raios X."
+      },
+      {
+        slideIdx: 4,
+        topic: "Slide 5 — kVp e mAs",
+        q: "Qual parâmetro controla a energia máxima dos fótons (keV) e o poder de penetração do feixe?",
+        opts: [
+          "mAs (Miliampere-segundo)",
+          "kVp (Quilovoltagem de pico)",
+          "Distância foco-filme",
+          "Espessura do avental"
+        ],
+        ans: 1,
+        why: "O kVp determina a tensão máxima de aceleração, definindo a energia máxima (keV), a penetração e o contraste da imagem."
+      },
+      {
+        slideIdx: 4,
+        topic: "Slide 5 — kVp e mAs",
+        q: "Se um exame usa corrente de 200 mA por um tempo de 0,10 s, qual é o valor do mAs?",
+        opts: [
+          "2000 mAs",
+          "2,0 mAs",
+          "20,0 mAs",
+          "200,1 mAs"
+        ],
+        ans: 2,
+        why: "mAs = mA × t(s) = 200 × 0,10 = 20,0 mAs, parâmetro proporcional à quantidade de fótons e à dose."
+      },
+      {
+        slideIdx: 5,
+        topic: "Slide 6 — Atenuação no Corpo",
+        q: "Na radiografia de tórax, por que os ossos (costelas e vértebras) aparecem claros?",
+        opts: [
+          "Porque possuem maior atenuação aos raios X",
+          "Porque deixam 100% dos fótons passarem",
+          "Porque contêm grande volume de ar",
+          "Porque emitem luz própria no filme"
+        ],
+        ans: 0,
+        why: "O cálcio (Z=20) e a alta densidade óssea absorvem muitos fótons (estrutura radiopaca), aparecendo em branco."
+      },
+      {
+        slideIdx: 5,
+        topic: "Slide 6 — Atenuação no Corpo",
+        q: "Como o ar presente nos campos pulmonares aparece na imagem radiográfica?",
+        opts: [
+          "Branco intenso, pois bloqueia todo o feixe",
+          "Escuro (radiotransparente), devido à maior transmissão dos raios X",
+          "Azul metálico",
+          "Totalmente invisível sem contraste"
+        ],
+        ans: 1,
+        why: "O ar tem baixíssima densidade, permitindo que a maioria dos fótons chegue ao detector e escureça a imagem."
+      },
+      {
+        slideIdx: 6,
+        topic: "Slide 7 — Lei de Beer-Lambert",
+        q: "Segundo a Lei de Beer-Lambert (I = I₀ · e^(-μx)), o que acontece ao aumentar a espessura (x) do material?",
+        opts: [
+          "A intensidade transmitida (I) aumenta linearmente",
+          "A intensidade transmitida (I) diminui exponencialmente",
+          "O coeficiente μ torna-se zero",
+          "A velocidade da luz dobra"
+        ],
+        ans: 1,
+        why: "Quanto maior a espessura (x) ou o coeficiente de atenuação (μ), menor será a intensidade transmitida (I) de forma exponencial."
+      },
+      {
+        slideIdx: 6,
+        topic: "Slide 7 — Lei de Beer-Lambert",
+        q: "Em qual interação o fóton transfere toda a sua energia ao elétron e é completamente absorvido?",
+        opts: [
+          "Espalhamento Coerente (Rayleigh)",
+          "Efeito Compton",
+          "Efeito Fotoelétrico",
+          "Reflexão especular"
+        ],
+        ans: 2,
+        why: "No Efeito Fotoelétrico, o fóton cede 100% de sua energia a um elétron interno e desaparece, gerando alto contraste."
+      },
+      {
+        slideIdx: 7,
+        topic: "Slide 8 — Aplicações e ALARA",
+        q: "O que significa a sigla ALARA na proteção radiológica?",
+        opts: [
+          "Alta Luz Aplicada em Radiologia",
+          "Tão baixa quanto razoavelmente possível",
+          "Atenuação Linear de Raios Atômicos",
+          "Análise Livre de Absorção"
+        ],
+        ans: 1,
+        why: "ALARA (As Low As Reasonably Achievable) determina que a dose deve ser tão baixa quanto razoavelmente exequível."
+      },
+      {
+        slideIdx: 7,
+        topic: "Slide 8 — Aplicações e ALARA",
+        q: "Quais são os três pilares práticos da radioproteção ocupacional alinhados ao princípio ALARA?",
+        opts: [
+          "Calor, Vácuo e Tungstênio",
+          "Tempo, Distância e Blindagem",
+          "Frequência, Massa e Carga",
+          "Contraste, Brilho e Zoom"
+        ],
+        ans: 1,
+        why: "Reduzir o tempo de exposição, aumentar a distância da fonte e usar blindagem de chumbo minimizam a dose recebida."
+      }
+    ];
+
+    let usedQuestionIndices = [];
+    let currentRoundQuestions = [];
+    let qIdx = 0;
+    let roundHits = 0;
+    let roundMisses = 0;
+    let missedTopics = [];
+
+    function pickNextRoundQuestions() {
+      let available = questionBank
+        .map((_, idx) => idx)
+        .filter(idx => !usedQuestionIndices.includes(idx));
+
+      if (available.length < 5) {
+        usedQuestionIndices = [];
+        available = questionBank.map((_, idx) => idx);
+      }
+
+      for (let i = available.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [available[i], available[j]] = [available[j], available[i]];
+      }
+
+      const chosen = available.slice(0, 5);
+      usedQuestionIndices.push(...chosen);
+      return chosen.map(idx => questionBank[idx]);
+    }
+
+    function updateQuizScoreBadges() {
+      document.getElementById('quizHitsBadge').textContent = `✔ Acertos: ${roundHits}`;
+      document.getElementById('quizMissesBadge').textContent = `✖ Erros: ${roundMisses}`;
+    }
+
+    function startNewQuizRound() {
+      currentRoundQuestions = pickNextRoundQuestions();
+      qIdx = 0;
+      roundHits = 0;
+      roundMisses = 0;
+      missedTopics = [];
+      updateQuizScoreBadges();
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const body = document.getElementById('quizBody');
+      if (qIdx >= currentRoundQuestions.length) {
+        renderQuizSummary();
+        return;
+      }
+
+      const item = currentRoundQuestions[qIdx];
+      document.getElementById('quizCounter').textContent = `Questão ${qIdx + 1} de ${currentRoundQuestions.length}`;
+
+      body.innerHTML = `
+        <div style="font-size:0.75rem; font-weight:700; color:#0B5ED7; margin-bottom:4px;">${item.topic}</div>
+        <div class="quiz-q" id="quizQuestion">${qIdx + 1}. ${item.q}</div>
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="quiz-feedback" id="quizFeedback"></div>
+      `;
+
+      const wrap = document.getElementById('quizOptions');
+      item.opts.forEach((optText, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.textContent = optText;
+        btn.onclick = () => checkQuizAnswer(i, btn);
+        wrap.appendChild(btn);
+      });
+    }
+
+    function checkQuizAnswer(selected, btn) {
+      const item = currentRoundQuestions[qIdx];
+      const allBtns = document.querySelectorAll('.quiz-opt');
+      allBtns.forEach(b => b.disabled = true);
+
+      const fb = document.getElementById('quizFeedback');
+      if (selected === item.ans) {
+        roundHits++;
+        btn.classList.add('correct');
+        fb.style.color = '#166534';
+        fb.textContent = `✔ Correto! ${item.why}`;
+        playTone(780, 'sine', 0.14);
+      } else {
+        roundMisses++;
+        btn.classList.add('wrong');
+        allBtns[item.ans].classList.add('correct');
+        fb.style.color = '#991B1B';
+        fb.textContent = `✖ ${item.why} (Retomar: ${item.topic})`;
+        playTone(240, 'sawtooth', 0.16);
+
+        if (!missedTopics.some(m => m.slideIdx === item.slideIdx)) {
+          missedTopics.push({ slideIdx: item.slideIdx, topic: item.topic });
+        }
+      }
+
+      updateQuizScoreBadges();
+
+      setTimeout(() => {
+        qIdx++;
+        renderQuiz();
+      }, 2400);
+    }
+
+    function renderQuizSummary() {
+      document.getElementById('quizCounter').textContent = 'Rodada Concluída';
+      const body = document.getElementById('quizBody');
+
+      let reviewHtml = '';
+      if (missedTopics.length === 0) {
+        reviewHtml = `
+          <div style="background:#DCFCE7; border:1.5px solid #86EFAC; color:#14532D; padding:12px; border-radius:12px; font-size:0.86rem; font-weight:600;">
+            🏆 <strong>Domínio Total!</strong> Você acertou todas as questões desta rodada e não precisa retomar nenhum tópico.
+          </div>
+        `;
+      } else {
+        const itemsHtml = missedTopics.map(m => `
+          <div class="review-item">
+            <span style="font-weight:700; color:#1E293B;">📌 ${m.topic}</span>
+            <button class="btn-review-slide" onclick="goToSlide(${m.slideIdx})">Revisar Slide ${m.slideIdx + 1} →</button>
+          </div>
+        `).join('');
+
+        reviewHtml = `
+          <div>
+            <div style="font-size:0.82rem; font-weight:800; color:#991B1B; margin-bottom:6px;">
+              📚 O que retomar antes da próxima rodada:
+            </div>
+            <div class="review-list">${itemsHtml}</div>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        <div class="quiz-summary-box">
+          <div class="summary-stats">
+            <div class="stat-tile hits">
+              <div style="font-size:1.35rem;">${roundHits}</div>
+              <div style="font-size:0.78rem;">ACERTOS</div>
+            </div>
+            <div class="stat-tile misses">
+              <div style="font-size:1.35rem;">${roundMisses}</div>
+              <div style="font-size:0.78rem;">ERROS</div>
+            </div>
+          </div>
+          ${reviewHtml}
+          <button class="btn-new-round" onclick="startNewQuizRound()">🔄 Praticar com Novas Questões</button>
+        </div>
+      `;
+    }
+
+    startNewQuizRound();
+
+    /* ==================== MODAL CADERNO DE FÓRMULAS ==================== */
+    let formulasList = JSON.parse(localStorage.getItem('radlab_formulas')) || [
+      { title: "Energia Máxima do Fóton", formula: "E máx. = e × U", desc: "Relaciona a tensão elétrica aplicada (kVp) à energia cinética máxima dos elétrons." },
+      { title: "Quantidade de Radiação (mAs)", formula: "mAs = mA × t (s)", desc: "Define o número total de fótons produzidos durante o tempo de exposição." },
+      { title: "Lei de Beer-Lambert", formula: "I = I₀ × e^(−μx)", desc: "Calcula a atenuação exponencial do feixe ao atravessar um material de espessura x." },
+      { title: "Lei do Inverso do Quadrado", formula: "I₁ / I₂ = (d₂ / d₁)²", desc: "A intensidade da radiação cai com o quadrado da distância da fonte." },
+      { title: "Regra dos 15%", formula: "Novo kVp = kVp × 1,15", desc: "Aumentar o kVp em 15% dobra a exposição no receptor (equivale a dobrar o mAs)." }
+    ];
+
+    let memoMode = false;
+
+    function renderFormulasModal() {
+      const grid = document.getElementById('formulaGrid');
+      grid.innerHTML = '';
+      formulasList.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'f-card';
+        card.innerHTML = `
+          <div>
+            <strong style="color:#0B132B; font-size:0.95rem;">${item.title}</strong>
+            <p style="font-size:0.82rem; color:#475569; margin-top:6px; line-height:1.4;">${item.desc}</p>
+          </div>
+          <div class="f-code" onclick="this.classList.toggle('revealed')">${item.formula}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openModal() {
+      renderFormulasModal();
+      document.getElementById('formulaModal').classList.add('open');
+      playTone(600, 'sine', 0.08);
+    }
+
+    function closeModal() {
+      document.getElementById('formulaModal').classList.remove('open');
+    }
+
+    function toggleMemoMode() {
+      memoMode = !memoMode;
+      const grid = document.getElementById('formulaGrid');
+      const btn = document.getElementById('memoToggleBtn');
+      grid.classList.toggle('memo-active', memoMode);
+      btn.textContent = memoMode ? '👁️ Modo Memorização: ON' : '👁️ Modo Memorização: OFF';
+      btn.style.background = memoMode ? '#DC2626' : '#0B5ED7';
+    }
+
+    function addCustomFormula() {
+      const t = document.getElementById('newFTitle').value.trim();
+      const f = document.getElementById('newFFormula').value.trim();
+      const d = document.getElementById('newFDesc').value.trim() || "Anotação personalizada de estudo.";
+      if (!t || !f) return;
+      formulasList.unshift({ title: t, formula: f, desc: d });
+      localStorage.setItem('radlab_formulas', JSON.stringify(formulasList));
+      document.getElementById('newFTitle').value = '';
+      document.getElementById('newFFormula').value = '';
+      document.getElementById('newFDesc').value = '';
+      renderFormulasModal();
+      playTone(720, 'sine', 0.12);
+    }
+  </script>
+</body>
+</html>
